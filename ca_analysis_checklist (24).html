@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צ'קליסט לניתוח ניסויי הדמיית סידן</title>
+<style>
+  :root{
+    --bg:#f5f6fa; --card:#ffffff; --ink:#1f2937; --muted:#6b7280; --line:#e3e6ec;
+    --accent:#0f766e; --accent-dark:#0b5a54; --accent-soft:#e3f3f1;
+    --done:#9ca3af; --danger:#b91c1c; --warn-bg:#fff7e6; --warn:#92400e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,"Noto Sans Hebrew",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;font-size:15px}
+  .wrap{max-width:1150px;margin:0 auto;padding:18px}
+  header h1{font-size:1.45rem;margin:0 0 4px}
+  header p{margin:0;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;margin-top:16px;align-items:start}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:1.05rem;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .card h2 .n{background:var(--accent);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem}
+  label{font-size:.88rem;color:var(--muted)}
+  input[type=text],input[type=number],select,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink);width:100%}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 11px}
+  button:hover{background:#f1f5f4}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:var(--accent-dark)}
+  button.danger{color:var(--danger)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row > .grow{flex:1;min-width:160px}
+  .muted{color:var(--muted);font-size:.86rem}
+
+  /* progress */
+  .progress{height:10px;background:#eceff3;border-radius:6px;overflow:hidden;margin:6px 0 4px}
+  .progress > div{height:100%;background:var(--accent);width:0;transition:width .25s}
+
+  /* steps */
+  ol#steps{list-style:none;margin:0;padding:0}
+  .step{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff;transition:background .15s}
+  .step.dragging{opacity:.4}
+  .step.over-before{box-shadow:0 -3px 0 var(--accent)}
+  .step.over-after{box-shadow:0 3px 0 var(--accent)}
+  .step.is-done .title{text-decoration:line-through;color:var(--done)}
+  .step.excluded{background:#fafafa}
+  .step-head{display:flex;align-items:center;gap:8px;padding:8px 10px}
+  .handle{cursor:grab;color:#9aa3ad;font-size:1.1rem;user-select:none;padding:0 2px;letter-spacing:-3px}
+  .num{min-width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent-dark);font-weight:600;font-size:.82rem;display:inline-flex;align-items:center;justify-content:center}
+  .step-head input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+  .step-head .title{flex:1;border:1px solid transparent;background:transparent;font-weight:600;padding:4px 6px}
+  .step-head .title:hover{border-color:var(--line)}
+  .step-actions{display:flex;gap:4px}
+  .step-actions button{padding:3px 8px;font-size:.82rem}
+  .step-actions button.add-btn{border-color:var(--accent);color:var(--accent-dark)}
+  .step-actions button.in-prompt{background:var(--accent);border-color:var(--accent);color:#fff}
+  #prompt.flash{animation:flash .6s}
+  @keyframes flash{0%{background:var(--accent-soft)}100%{background:#fbfcfc}}
+  a.claude-btn{display:inline-block;text-decoration:none;background:#c96442;color:#fff;border-radius:8px;padding:6px 11px}
+  a.claude-btn:hover{background:#a9502f}
+  .step-body{padding:0 12px 12px 12px;border-top:1px dashed var(--line)}
+  .step-body textarea{min-height:110px;margin-top:8px;font-family:Consolas,"Courier New",monospace;font-size:.84rem;direction:ltr;text-align:left}
+  .preview{direction:ltr;text-align:left;background:#f8faf9;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:.84rem;margin-top:6px;white-space:pre-wrap}
+
+  /* prompt */
+  #prompt{min-height:320px;direction:ltr;text-align:left;font-family:Consolas,"Courier New",monospace;font-size:.82rem;background:#fbfcfc}
+  .params{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .params .full{grid-column:1 / -1}
+  .note{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:.85rem;margin-top:8px}
+  .linkbtn{display:block;text-align:center;text-decoration:none;background:var(--accent);color:#fff;border-radius:8px;padding:9px;margin-bottom:8px}
+  .linkbtn.secondary{background:#fff;color:var(--accent-dark);border:1px solid var(--accent)}
+  ol.howto{padding-inline-start:20px;margin:6px 0 0;font-size:.88rem}
+  .grp-row{display:grid;grid-template-columns:1fr 1fr 38px;gap:6px;margin-bottom:6px;align-items:center}
+  .grp-row input{direction:ltr;text-align:left}
+  .grp-row button{color:var(--danger);padding:6px 0}
+  .grp-head{margin-bottom:2px}
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:8px 16px;border-radius:8px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .25s}
+  #toast.show{opacity:.95}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>צ'קליסט לניתוח ניסויי הדמיית סידן</h1>
+    <p>בוחרים תבנית לפי סוג הניסוי, מסדרים ועורכים את השלבים, מסמנים מה בוצע ויוצרים פקודה מלאה לכתיבת קוד MATLAB.</p>
+  </header>
+
+  <div class="grid">
+    <!-- main column -->
+    <main>
+      <section class="card">
+        <h2><span class="n">1</span>תבנית ניסוי</h2>
+        <div class="row">
+          <div class="grow">
+            <label for="tplSelect">בחירת תבנית</label>
+            <select id="tplSelect"></select>
+          </div>
+          <button id="btnLoadTpl" class="primary" style="align-self:flex-end">טעינת התבנית</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="grow">
+            <label for="tplName">שמירת הרשימה הנוכחית כתבנית (שם חדש או שם קיים לעדכון)</label>
+            <input type="text" id="tplName" placeholder="למשל: SH-SY5Y לאחר פרמאביליזציה – גרסה 2">
+          </div>
+          <button id="btnSaveTpl" style="align-self:flex-end">שמירה כתבנית</button>
+          <button id="btnDelTpl" class="danger" style="align-self:flex-end">מחיקת התבנית שנבחרה</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button id="btnExport">ייצוא תבניות לקובץ</button>
+          <button id="btnImport">ייבוא תבניות מקובץ</button>
+          <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+          <span class="muted">גיבוי והעברה בין מחשבים</span>
+        </div>
+        <div id="staleNote" class="note hidden">התבנית השמורה הזאת נוצרה מגרסה ישנה של השלבים, ולכן חסרים בה עדכונים (למשל זיהוי תגובה מעוכבת, אמפליטודה, AUC ו־Tau). כדי לעדכן: בחרי תבנית מובנית, לחצי "טעינת התבנית" (הקבוצות והפרמטרים שלך יישמרו) ושמרי מחדש באותו שם.</div>
+        <div id="storageNote" class="note hidden">הדפדפן לא מאפשר כאן שמירה מקומית, ולכן תבניות וסימונים לא יישמרו אחרי סגירת הדף. כדי לשמור תבניות, השתמשי ב"ייצוא תבניות לקובץ".</div>
+      </section>
+
+      <section class="card">
+        <h2><span class="n">2</span>שלבי הניתוח</h2>
+        <div class="row" style="justify-content:space-between">
+          <span id="progressText" class="muted"></span>
+          <div class="row">
+            <button id="btnExpandAll">פתיחת כל הפרטים</button>
+            <button id="btnResetDone">איפוס הסימונים</button>
+          </div>
+        </div>
+        <div class="progress"><div id="progressBar"></div></div>
+        <p class="muted" style="margin:4px 0 10px">גוררים את ⋮⋮ או משתמשים בחיצים כדי לשנות את הסדר. ב"פרטים" אפשר לערוך את ההוראה באנגלית שתיכנס לפקודה.</p>
+        <ol id="steps"></ol>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="newStepTitle" class="grow" placeholder="שם לשלב חדש (למשל: סינון תאים ללא תגובה)">
+          <button id="btnAddStep">הוספת שלב</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><span class="n">3</span>הפקודה ליצירת קוד MATLAB</h2>
+        <p class="muted" style="margin-top:0">בכל שלב, הכפתור "➕ הוספה לפקודה" מכניס את השלב לחלון הזה ולחיצה נוספת מוציאה אותו. השלבים מופיעים לפי הסדר ברשימה. אין צורך לשמור תבנית.</p>
+        <div class="row" style="margin-bottom:8px">
+          <button id="btnAddAll">הוספת כל השלבים</button>
+          <button id="btnClearPrompt">ניקוי הפקודה</button>
+        </div>
+        <textarea id="prompt" readonly placeholder="עדיין לא נוספו שלבים. לחצי על ➕ הוספה לפקודה ליד שלב ברשימה."></textarea>
+        <div class="row" style="margin-top:8px">
+          <button id="btnCopyPrompt" class="primary">העתקת הפקודה</button>
+          <a id="btnCopyOpenClaude" class="claude-btn" href="https://claude.ai/new" target="_blank" rel="noopener">העתקה ופתיחת Claude ↗</a>
+          <button id="btnDownloadPrompt">הורדה כקובץ טקסט</button>
+          <span id="promptStats" class="muted"></span>
+        </div>
+      </section>
+    </main>
+
+    <!-- side column -->
+    <aside>
+      <section class="card">
+        <h2>פרמטרים של הניסוי</h2>
+        <div class="params">
+          <div class="full"><label for="p_desc">שם / תיאור הניסוי (ייכנס לפקודה; ריק = שם התבנית)</label><input type="text" id="p_desc" placeholder="למשל: HEK293 – גירוי ATP, NCLX KO"></div>
+          <div class="full"><label for="p_signal">האות הנמדד (באנגלית)</label><input type="text" id="p_signal" dir="ltr"></div>
+          <div><label for="p_dt">זמן בין פריימים (שניות)</label><input type="number" id="p_dt" min="0.01" step="0.01"></div>
+          <div><label for="p_bgCols">מספר עמודות רקע</label><input type="number" id="p_bgCols" min="0" step="1"></div>
+          <div class="full"><label for="p_slowEffluxGroups">קבוצות עם יציאת סידן מעוכבת – השתקה, מעכב כימי או מוטנט (שמות מופרדים בפסיקים; ריק = זיהוי אוטומטי של sh/si)</label><input type="text" id="p_slowEffluxGroups"></div>
+          <div><label for="p_baselineStart">קו בסיס – מנקודה מספר</label><input type="number" id="p_baselineStart" min="1" step="1"></div>
+          <div><label for="p_baselineN">נקודות לקו בסיס</label><input type="number" id="p_baselineN" min="1" step="1"></div>
+          <div><label for="p_fitFrames">פריימים בחלון האינפלקס (חלון קצר)</label><input type="number" id="p_fitFrames" min="2" step="1"></div>
+          <div><label for="p_smooth">חלון החלקה (נקודות)</label><input type="number" id="p_smooth" min="1" step="1"></div>
+          <div><label>חלון ההתאמה בשניות</label><input type="text" id="p_fitSec" readonly></div>
+          <div><label for="p_minResp">סף תגובה מינימלי (F/F0 − 1; 0.15 = עלייה של 15%)</label><input type="number" id="p_minResp" min="0" step="0.01"></div>
+          <div><label for="p_timeUnit">יחידת הזמן בעמודה 1</label>
+            <select id="p_timeUnit"><option value="ms">מילישניות (ms)</option><option value="s">שניות (s)</option></select></div>
+          <div><label for="p_alpha">רמת מובהקות (alpha)</label><input type="number" id="p_alpha" min="0.001" max="0.2" step="0.01"></div>
+          <div class="full"><label for="p_barYLim">גבולות ציר Y בגרפי העמודות (למשל Efflux:-0.012 או Peak:0:2; ריק = אוטומטי)</label><input type="text" id="p_barYLim" dir="ltr" placeholder="Efflux:-0.012"></div>
+          <div><label for="p_preOnsetN">נקודות לפני התגובה (לאמפליטודה)</label><input type="number" id="p_preOnsetN" min="1" step="1"></div>
+          <div><label for="p_aucSec">חלון AUC אחרי התגובה (שניות)</label><input type="number" id="p_aucSec" min="1" step="10"></div>
+          <div><label for="p_tauSec">חלון התאמת Tau אחרי השיא (שניות)</label><input type="number" id="p_tauSec" min="1" step="10"></div>
+          <div class="full"><label for="p_fileType">סוג קבצי הנתונים</label>
+            <select id="p_fileType">
+              <option value="both">Excel – ‎.xls וגם ‎.xlsx</option>
+              <option value="xlsx">Excel – ‎.xlsx בלבד</option>
+              <option value="xls">Excel – ‎.xls בלבד</option>
+              <option value="csv">CSV – ‎.csv</option>
+            </select></div>
+          <div class="full"><label for="p_layout">חלוקת הקבצים לקבוצות</label>
+            <select id="p_layout"><option value="labels">תיקייה אחת, קבוצה לפי שם הקובץ</option><option value="folders">תיקייה נפרדת לכל קבוצה</option></select></div>
+        </div>
+        <p class="muted" style="margin-bottom:0">עמודה 1 היא תמיד ציר הזמן. עמודות הרקע באות מיד אחריה, ועמודות התאים אחרי עמודות הרקע.</p>
+        <p class="muted" id="colInfo" style="margin:4px 0 0"></p>
+      </section>
+
+      <section class="card">
+        <h2>אפשרויות ניתוח</h2>
+        <div class="params">
+          <div class="full"><label for="p_alignMode">יישור הטריסים</label>
+            <select id="p_alignMode"><option value="cellAll">כל התאים לתא הראשון שהגיב – כל הטריסים מתחילים את התגובה באותה נקודה (בקובץ, בקבוצה ובגרף המסכם)</option><option value="all">כל הקבוצות לאותה נקודת תגובה (כשהגירוי ניתן בזמנים שונים)</option><option value="none">בלי הזזה – שומר על העיכובים</option><option value="file">כל התאים בקובץ יחד, לפי התא הראשון שהגיב</option><option value="cell">כל תא לפי זמן התגובה שלו (מוחק עיכובים בין תאים)</option></select></div>
+          <div class="full"><label for="p_influxStart">נקודת ההתחלה ל־Influx, אמפליטודה ו־AUC</label>
+            <select id="p_influxStart"><option value="cell">זמן התגובה של כל תא (מתאים לתגובה מעוכבת)</option><option value="file">זמן התגובה של הקובץ</option></select></div>
+          <div class="full"><label for="p_stimulusTime">זמן הגירוי / הוספת Ca²⁺ בכל הקלטה (שניות; 0 = לא ידוע)</label><input type="number" id="p_stimulusTime" min="0" step="1"></div>
+          <div><label for="p_onsetK">סף לזיהוי התגובה (פי סטיית התקן של קו הבסיס)</label><input type="number" id="p_onsetK" min="1" step="0.5"></div>
+          <div><label for="p_onsetSustain">פריימים רצופים מעל הסף</label><input type="number" id="p_onsetSustain" min="1" step="1"></div>
+          <div class="full"><label for="p_influxMode">בחירת חלון האינפלקס</label><select id="p_influxMode"><option value="steepest">העלייה המהירה ביותר (החלון התלול ביותר בזמן קצר)</option><option value="onset">החלון שמיד אחרי תחילת התגובה</option></select></div>
+          <div><label for="p_twoPhaseFor">ניתוח דו־פאזי (פאזה איטית ואז מהירה)</label><select id="p_twoPhaseFor"><option value="efflux">איפלקס</option><option value="influx">אינפלקס</option><option value="both">איפלקס ואינפלקס</option></select></div>
+          <div><label for="p_minPhaseFrames">מינימום פריימים בכל פאזה</label><input type="number" id="p_minPhaseFrames" min="3" step="1"></div>
+          <div><label for="p_effluxDelayFrac">עיכוב איפלקס: ירידה של (חלק מהאמפליטודה, 0.1 = 10%)</label><input type="number" id="p_effluxDelayFrac" min="0.01" max="0.5" step="0.05"></div>
+          <div><label for="p_onsetAmp">סף מינימלי יחסי לגובה התגובה (0.1 = 10%)</label><input type="number" id="p_onsetAmp" min="0" max="0.9" step="0.05"></div>
+          <div><label for="p_fileOnsetRule">זמן התגובה של הקובץ</label><select id="p_fileOnsetRule"><option value="median">חציון זמני התגובה של התאים (עמיד לתא חריג)</option><option value="first">התא הראשון שהגיב</option></select></div>
+          <div><label for="p_influxFrom">טווח תגובה (Influx) – מ־(שניות)</label><input type="number" id="p_influxFrom" min="0" step="10"></div>
+          <div><label for="p_influxTo">טווח תגובה – עד (שניות; 0 = בלי טווח)</label><input type="number" id="p_influxTo" min="0" step="10"></div>
+          <div><label for="p_minFitR2">R² מינימלי (מתחת – לשאול אותי)</label><input type="number" id="p_minFitR2" min="0" max="1" step="0.05"></div>
+          <div><label for="p_effluxFrom">טווח Efflux – מ־(שניות)</label><input type="number" id="p_effluxFrom" min="0" step="10"></div>
+          <div><label for="p_effluxTo">טווח Efflux – עד (שניות; 0 = בלי טווח קבוע)</label><input type="number" id="p_effluxTo" min="0" step="10"></div>
+          <div class="full"><label for="p_effluxRangeMode">חישוב ה־Efflux בתוך הטווח</label>
+            <select id="p_effluxRangeMode"><option value="peak">החלון מתחיל במקסימום של התא (תאים שלמים)</option><option value="inside">החלון התלול ביותר בתוך הטווח</option><option value="whole">התאמה אחת לכל הנקודות בטווח</option></select></div>
+          <div><label for="p_effluxFrames">נקודות בחלון ה־Efflux</label><input type="number" id="p_effluxFrames" min="3" step="1"></div>
+          <div><label for="p_effluxShift">הזזת חלון ה־Efflux (פריימים)</label><input type="number" id="p_effluxShift" min="0" step="1"></div>
+          <div><label for="p_effluxSearch">טווח חיפוש ה־Efflux ± (שניות)</label><input type="number" id="p_effluxSearch" min="10" step="10"></div>
+          <div><label for="p_effluxEarliest">Efflux לא לפני (שניות; 0 = בלי הגבלה)</label><input type="number" id="p_effluxEarliest" min="0" step="10"></div>
+          <div class="full"><label for="p_includeNonResp">תאים שלא הגיבו בטריס הממוצע</label>
+            <select id="p_includeNonResp"><option value="false">לא לכלול</option><option value="true">לכלול (תאים שהוצאו בגלל רעש לא נכללים לעולם)</option></select></div>
+          <div><label for="p_saveManualChoices">שמירת הבחירות הידניות</label>
+            <select id="p_saveManualChoices"><option value="true">לשמור לקובץ CSV בתיקיית הנתונים</option><option value="false">לא לשמור</option></select></div>
+          <div><label for="p_reuseManualChoices">בהרצה חוזרת של הניתוח</label>
+            <select id="p_reuseManualChoices"><option value="true">להשתמש בבחירות השמורות בלי לשאול</option><option value="false">לשאול מחדש ולהחליף את הקובץ</option></select></div>
+          <div class="full"><label for="p_manualChoicesFile">שם קובץ הבחירות הידניות (בתיקיית הנתונים)</label><input type="text" id="p_manualChoicesFile" dir="ltr" placeholder="manual_choices.csv"></div>
+        </div>
+        <p class="muted" style="margin:8px 0 0">הבחירות הידניות (חלון שנבחר על הגרף או "No response") נשמרות מיד אחרי כל תא. בהרצה חוזרת MATLAB מחיל אותן ושואל רק על תאים חדשים. כדי לבחור מחדש תא אחד, מוחקים את השורה שלו בקובץ ה־CSV. האפשרות נכנסת לפקודה רק כשהשלב "בחירה ידנית כשהניתוח האוטומטי נכשל" נמצא בה.</p>
+        <p class="muted" style="margin:8px 0 0">בתאי השתקה (sh/si) צפוי בעיקר איפלקס איטי (ירידה מתונה אחרי השיא), ולאו דווקא אינפלקס איטי. איפלקס איטי הוא תוצאה ולא כשל: החלון שלו נבחר לפי הירידה התלולה ביותר אחרי השיא, גם כשהיא מתונה. תגובה מעוכבת או עלייה הדרגתית צפויות במיוחד כשהקליטה למיטוכונדריה מעוכבת (מעכב MCU או MCU KO), אבל יכולות לקרות בכל ניסוי, ולכן תחילת התגובה מזוהה לפי חציית סף יציב ולא לפי השיפוע המקסימלי, והיישור לא מזיז קבוצות זו ביחס לזו.</p>
+      </section>
+
+      <section class="card">
+        <h2>רעשים וחריגים</h2>
+        <div class="params">
+          <div><label for="p_spikeMaxSec">משך מקסימלי לתיקון רעש (שניות)</label><input type="number" id="p_spikeMaxSec" min="0" step="1"></div>
+          <div><label>בפריימים</label><input type="text" id="p_spikeFrames" readonly></div>
+          <div><label for="p_spikeK">רגישות לזיהוי (פי סטיית תקן חסינה)</label><input type="number" id="p_spikeK" min="1" step="0.5"></div>
+          <div><label for="p_medWin">חלון חציון נע (נקודות)</label><input type="number" id="p_medWin" min="3" step="2"></div>
+          <div><label for="p_maxFF0">ערך F/F0 מקסימלי סביר</label><input type="number" id="p_maxFF0" min="1" step="0.5"></div>
+          <div><label for="p_oorMaxSec">מחוץ לטווח יותר מ־(שניות) = לא נכלל</label><input type="number" id="p_oorMaxSec" min="0" step="10"></div>
+          <div><label for="p_minFF0">ערך F/F0 מינימלי סביר</label><input type="number" id="p_minFF0" min="0" step="0.05"></div>
+        </div>
+        <p class="muted" style="margin:8px 0 0">רעש קצר (קפיצה או נפילה חדה שחוזרת לרמה הקודמת) מתוקן אם הוא נמשך עד הזמן שהוגדר. אם הרעש נמשך יותר, הטריס יוצא מהחישובים. ערכים מחוץ לטווח הסביר: קצרים מתוקנים, ארוכים מהזמן שבשדה "מחוץ לטווח יותר מ־" יוצאים מהחישובים, וביניהם נשארים בחישובים ומוצגים בגרף לבדיקה ידנית.</p>
+      </section>
+
+      <section class="card">
+        <h2>קבוצות הניסוי</h2>
+        <div class="grp-row grp-head"><span class="muted">שם בגרפים</span><span class="muted">הטקסט בשם הקובץ</span><span></span></div>
+        <div id="groupRows"></div>
+        <button id="btnAddGroup" type="button" style="margin-top:4px">הוספת קבוצה</button>
+        <p class="muted" style="margin:10px 0 4px">"הטקסט בשם הקובץ" הוא מה שכתוב בפועל בשמות הקבצים. למשל, בקובץ "1 - TMEM65.xls" כתוב TMEM65, גם אם בגרפים הקבוצה תיקרא hTMEM65. אין חשיבות לאותיות גדולות או קטנות. אם משאירים את השדה ריק, מחפשים בשם הקובץ את שם הקבוצה.</p>
+        <p class="muted" id="groupExample" dir="ltr" style="margin:0;text-align:left"></p>
+      </section>
+
+      <section class="card">
+        <h2>דרישות נוספות (לא חובה)</h2>
+        <textarea id="p_extraReq" dir="ltr" rows="4" placeholder="Any extra instruction in English, e.g.: Exclude cells whose baseline drifts by more than 10%."></textarea>
+        <p class="muted" style="margin:6px 0 0">כל שורה תיכנס לסוף הפקודה, בחלק CODE REQUIREMENTS.</p>
+      </section>
+
+      <section class="card">
+        <h2>גישה מהירה ל־MATLAB</h2>
+        <a class="linkbtn" href="https://matlab.mathworks.com/" target="_blank" rel="noopener">פתיחת MATLAB Online</a>
+        <a class="linkbtn secondary" href="https://www.mathworks.com/help/matlab/" target="_blank" rel="noopener">התיעוד של MATLAB</a>
+        <a class="linkbtn" style="background:#c96442" href="https://claude.ai/new" target="_blank" rel="noopener">פתיחת Claude (שיחה חדשה) ↗</a>
+        <p class="muted" style="margin:4px 0 0">דפדפן לא יכול להפעיל את תוכנת MATLAB שמותקנת במחשב. כדי לעבוד בה, פותחים אותה מתפריט "התחל" ומריצים את הסקריפט.</p>
+        <ol class="howto">
+          <li>לוחצים "העתקה ופתיחת Claude" ומדביקים בשיחה (Ctrl+V).</li>
+          <li>שומרים את הקוד שמתקבל כקובץ <span dir="ltr">.m</span>, למשל <span dir="ltr">ca_analysis.m</span>.</li>
+          <li>ב־MATLAB פותחים את הקובץ ולוחצים <b>Run</b>.</li>
+          <li>בוחרים את תיקיית הנתונים (או תיקייה לכל קבוצה) ואת מיקום קובץ האקסל.</li>
+        </ol>
+      </section>
+    </aside>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- storage (may be unavailable inside some LMS iframes) ---------- */
+  var STORE_KEY = "caAnalysisChecklist.v1";
+  var storageOk = true;
+  function storeGet(){
+    try { var s = window.localStorage.getItem(STORE_KEY); return s ? JSON.parse(s) : null; }
+    catch(e){ storageOk = false; return null; }
+  }
+  function storeSet(obj){
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(obj)); }
+    catch(e){ storageOk = false; showStorageNote(); }
+  }
+
+  /* ---------- default content ---------- */
+  var BUILTIN_VERSION = 36;
+  var DEFAULT_PARAMS = {
+    desc:"", signal:"mitochondrial Ca2+",
+    dt:3, bgCols:3, baselineStart:5, baselineN:10, fitFrames:15, influxMode:"steepest", smooth:3, minResp:0.15, slowEffluxGroups:"", alpha:0.05,
+    spikeMaxSec:10, spikeK:5, medWin:7, maxFF0:2.5, minFF0:0.8, oorMaxSec:100,
+    preOnsetN:5, aucSec:300, tauSec:300, barYLim:"",
+    alignMode:"cellAll", influxStart:"cell", includeNonResp:"false",
+    stimulusTime:0, onsetK:3, onsetSustain:3, onsetAmp:0.1, fileOnsetRule:"median", twoPhaseFor:"both", minPhaseFrames:5, effluxDelayFrac:0.1,
+    effluxFrames:15, effluxSearch:90, effluxShift:2, effluxEarliest:0,
+    effluxFrom:420, effluxTo:500, effluxRangeMode:"inside",
+    influxFrom:0, influxTo:0, minFitR2:0.5, cellType:"perm",
+    saveManualChoices:"true", reuseManualChoices:"true", manualChoicesFile:"manual_choices.csv",
+    timeUnit:"ms", fileType:"both", layout:"labels", extraReq:"",
+    groupList:[ {name:"CONTROL", label:"CONTROL"}, {name:"HTMEM65", label:"HTMEM65"}, {name:"SHTMEM65", label:"SHTMEM65"} ]
+  };
+  /* turn older saved parameters (comma-separated group names) into the group table */
+  function normalizeParams(p){
+    var out = Object.assign({}, clone(DEFAULT_PARAMS), clone(p || {}));
+    if(!Array.isArray(p && p.groupList)){
+      if(p && typeof p.groups === "string" && p.groups.trim()){
+        out.groupList = p.groups.split(",").map(function(g){ g = g.trim(); return { name:g, label:g }; }).filter(function(g){ return g.name; });
+      }
+    }
+    delete out.groups;
+    return out;
+  }
+
+  function S(title, text){ return { title:title, text:text }; }
+
+  function commonStart(){
+    return [
+      S("טעינת קבצי הניסוי",
+        "Load data: {loadData} Column 1 is time ({timeUnit}){timeNote}. Columns {bgFirst}-{bgLast} are background measurements. Columns {cellFirst} and up are single-cell fluorescence measurements (arbitrary units), one cell per column. Keep only rows that have a time value (formula or header rows above the data, e.g. a row of SLOPE formulas, are not data). Sheets may contain helper columns to the right of the cells: skip columns with data in fewer than 50% of the rows (e.g. lists of slopes), a column equal to the average of the other columns, and a steadily increasing (time-like) column; print which columns were skipped and why. Keep each file name for labels and reporting."),
+      S("גרף של הנתונים הגולמיים",
+        "Raw data plot: for each file, plot all cell columns ({cellFirst} and up) on the same graph, one trace for each column (cell). X axis = time (s), Y axis = fluorescence (arbitrary units). Use the file name as the title."),
+      S("חיסור רקע",
+        "Background subtraction: for each file, calculate the average of all the data in the background columns ({bgFirst}-{bgLast}) and assign it as a single background parameter. Then, for each cell column ({cellFirst} and up) and for each measurement, subtract the background. ALWAYS subtract it from raw data, even when the background is close to the cell level (for example background ~103 and cells ~110): then most of the raw signal is background, and without the subtraction the responses look tiny and no cell passes the response limit. Skip the subtraction only if the data are already normalized (cell values around 1), and print a message when it is skipped. Cells whose baseline is <= 0 after the subtraction are excluded with that reason."),
+      S("נרמול לקו בסיס (F/F0)",
+        "Baseline normalization: for each cell column ({cellFirst} and up), calculate the baseline average as the mean of VALID (non-empty) measurements number {baselineFirst} to {baselineLast} of that column ({baselineN} points{baselineSkipNote}). Then divide each measurement by its baseline (F/F0)."),
+      S("ניקוי רעשים והוצאת טריסים לא תקינים",
+        "Noise and artifact cleaning (do this before any further calculation). Use ONE rule, the jump-and-return rule: an artifact is a sharp jump of the signal (up or down) that RETURNS to its previous level within {spikeMaxSec} s ({spikeFrames} frames). This is what separates it from the influx and the efflux, which are sustained changes: after an influx the signal stays high, and after an efflux it stays low, so they never return within a few frames. For each normalized trace: (1) Find candidate points that deviate from a running median (window {medWin} points) by more than {spikeK} x the robust SD of the trace (1.4826 x MAD of the point-to-point differences), and group consecutive candidate points into events. (2) For each event, compare the signal level just before it (median of the 3 points before) with the level just after it (median of the 3 points after). If the two levels differ by less than {spikeK} x the robust SD, the signal returned: the event is an artifact. If the level after the event is different, the change is sustained: it is real signal (influx or efflux) and must NOT be changed. (3) Correct every artifact of up to {spikeFrames} frames by linear interpolation between the nearest valid points before and after it, and count the corrected points. (4) Exclude the trace (cell) from ALL following steps (onset, alignment, averages, peak, rates, statistics and summary graphs) if a returning event lasts longer than {spikeMaxSec} s. (5) Out-of-range values (F/F0 above {maxFF0} or below {minFF0}): a stretch of {spikeMaxSec} s or less is corrected like a spike, as in (3). If the trace stays out of range for longer than {oorMaxSec} s, do NOT include it in any calculation: exclude it with the reason (value and duration). If it stays out of range for longer than {spikeMaxSec} s but not longer than {oorMaxSec} s, keep it in the calculations, and show all such traces in a separate figure 'Manual check - F/F0 out of range' (one panel per cell, the normalized trace before cleaning, with dashed lines at {maxFF0} and {minFF0}; file name and cell number in each panel title), so that they can be checked by eye. Print each excluded trace (file, cell number, reason) in the Command Window. In the per-file graphs, show the corrected points as small markers and the excluded traces as thin gray dashed lines labelled 'excluded'.")
+    ];
+  }
+
+  function commonEnd(onsetName){
+    var list = [
+      S("גרף של הנתונים המעובדים",
+        "Processed data plot: for each file, plot all calculated (background-subtracted, normalized, aligned) data on a single graph, one trace for each column (single cell). X axis = {processedXAxis} Y axis = F/F0. Draw on top of each trace its influx fit (black), efflux fit (red) and tau fit (purple, dotted); mark the noise points that were corrected with small circles; draw excluded traces (uncleaned) as thin gray dashed lines labelled 'excluded' and non-responding traces as gray dotted lines. Set the Y limits from the included traces only, so that the noise of excluded traces does not compress the graph."),
+      S("טריס ממוצע לקבוצה ± SEM",
+        "Group average trace: average all aligned measurements of all files in one group ({groupDef}) into a single trace, and calculate the standard error of the mean (SEM = SD/sqrt(n), n = number of cells with data at that time point) for each point. Use only responding cells ({nonRespRule}); excluded traces are never used. Show the mean and SEM only at time points covered by at least 50% of the group's cells, so that the mean does not jump where single recordings end. Plot one panel per group: the individual traces in light gray and the mean trace with the SEM as a shaded area."),
+      S("גרף מסכם לכל קבוצה – כל הטריסים",
+        "Per-group summary figures: for EACH group make one separate, large figure with all traces of that group (all files, after alignment): every cell as a thin line, coloured by file, with a legend by file, and on top the group mean as a thick black line with the SEM as a shaded area (same 50% coverage rule). Title: group name, number of cells and number of files. Mark the efflux range if one is set. In addition, make ONE figure with one panel per group (for example 2 x 2 for four groups, shared X and Y axes): in each panel all traces of that group as thin lines in the group colour, the group mean +/- SEM in black on top, the dashed common-onset line, and the title 'group name (n = cells)'. Set the Y limits of the trace figures from the bulk of the data (about the 1st-99th percentile of all trace values, at least 0.5-2), not from the extreme values, so that a few noisy cells do not compress the traces of the whole group."),
+      S("שיא (Peak)",
+        "Peak: for each trace (single column = cell) in each file, calculate the peak as the delta between the baseline and the maximum increase point (max(F/F0) - 1)."),
+      S("קצב כניסה התחלתי (Influx)",
+        "Influx initial rate: {influxRule} {influxRangeNote}Save the window start time, the slope, the R^2 of the fit and the influx method in the Excel output, and show the fitted line on top of the trace in the graph."),
+      S("קצב יציאה התחלתי (Efflux)",
+        "Efflux initial rate: {effluxRule} {slowEffluxNote}"),
+      S("אמפליטודה (Amplitude)",
+        "ADDITIONAL PARAMETER (calculate it for every responding cell together with the peak, influx and efflux - before the group statistics, the summary figures and the Excel export - and include it in them). Amplitude: for each responding trace, calculate the amplitude of the response relative to the local pre-stimulus level: the maximum of the smoothed trace after the onset ({startRule}) minus the mean F/F0 of the {preOnsetN} points just before the onset. (Unlike Peak, which is measured from the global baseline of 1, the amplitude corrects for slow drift before the stimulus.)"),
+      S("שטח מתחת לעקומה (AUC)",
+        "ADDITIONAL PARAMETER (calculate it for every responding cell together with the peak, influx and efflux - before the group statistics, the summary figures and the Excel export - and include it in them). Area under the curve (AUC): for each responding trace, integrate (F/F0 - 1) over time with the trapezoidal rule (trapz, time in s) from the onset ({startRule}) to {aucSec} s after it (or to the end of the recording if it is shorter, and then print a warning). AUC units: F/F0 x s."),
+      S("קבוע זמן הדעיכה (Tau)",
+        "ADDITIONAL PARAMETER (calculate it for every responding cell together with the peak, influx and efflux - before the group statistics, the summary figures and the Excel export - and include it in them). Decay time constant (tau): for each responding trace, fit a single exponential decay y(t) = A*exp(-(t - tPeak)/tau) + C to the declining phase, from the maximum point (the same point used for the efflux fit) until the end of the recording or at most {tauSec} s after it. Use fminsearch (base MATLAB) on the sum of squared errors, with initial guesses A = peak value - last value, C = last value, tau = one third of the fit window. Save tau (s) and the R^2 of the fit, and show the fitted curve in the graph. If the fit fails, tau <= 0, tau is longer than 3x the fit window or R^2 < 0.5, report NaN and print a warning with the file and cell number."),
+      S("עיכוב וקינטיקה של התגובה",
+        "ADDITIONAL PARAMETER (calculate it for every responding cell together with the peak, influx and efflux - before the group statistics, the summary figures and the Excel export - and include it in them). Response delay and kinetics: for each responding trace calculate, in seconds: (1) onset latency = onset time - {latencyRef}; (2) time to peak = time of the maximum - onset time; (3) rise half-time t50 = time from the onset until the smoothed trace first reaches the pre-onset level + 50% of the amplitude; (4) time of the maximal slope - onset time. These parameters describe delayed and slow responses that the influx slope alone would miss - expected especially in cells with inhibited mitochondrial Ca2+ uptake (an MCU inhibitor or MCU knockout), where the mitochondrial Ca2+ rise can start later and be slow and gradual. Keep them in the PerCell sheet and test them between the groups like the other parameters."),
+      (function(){ var st = S("ניתוח דו־פאזי – פאזה איטית ופאזה מהירה",
+        "ADDITIONAL PARAMETER (calculate it for every responding cell together with the peak, influx and efflux - before the group statistics, the summary figures and the Excel export - and include it in them). Two-phase analysis ({twoPhaseWhat}): in some experiments, for example with an NCLX inhibitor (CGP-37157 or TPP) or an inhibited MCU, the decline (or the rise) is first slow and then faster, and a single straight line measures only the fast part. {twoPhaseBody} A cell is called biphasic only if two lines fit clearly better than one: compare a single straight line with the two-line fit by BIC (n x log(SSE/n) + k x log(n), k = 2 for one line and 4 for two lines: intercept, two slopes and the boundary) and call it biphasic if the BIC of two lines is lower by more than 2 (base MATLAB, no toolbox needed); otherwise report the values but mark the cell as not biphasic. In the per-cell graphs draw phase 1 in green and phase 2 in magenta (solid if biphasic, dotted if not) and mark the boundary with an x. Write a sheet 'TwoPhaseCells' (all values per cell) and a sheet 'TwoPhaseGroups' (for each group: number of cells analysed, number and percent of biphasic cells), print the biphasic counts per group in the Command Window, and include the phase slopes and boundary times in the group statistics."); st.include = false; return st; })(),
+      S("בחירה ידנית כשהניתוח האוטומטי נכשל",
+        "ADDITIONAL OPTION (run it after the automatic calculation of all parameters and before the group statistics, the summary figures and the Excel export). Ask the user when the automatic choice fails (option askWhenUnsure = true): after the automatic analysis, go over every cell that was not excluded for noise. If its influx window could not be determined (no response or onset was found, no window lies inside the range, the influx slope is <= 0, or the fit R^2 is below {minFitR2}), or if NO efflux window could be computed at all (the efflux is never rejected for a shallow or positive slope or a low R^2) - open a figure with that cell's trace (cleaned F/F0 vs time), shade the search range and mark the automatic window if there is one, and ask with questdlg: 'Pick on the graph' (then use ginput(1): the user clicks the START of the window and the next {fitFrames} points for influx / {effluxFrames} points for efflux are fitted), 'No response (NaN)', or 'Skip all remaining questions' (stop asking and keep the automatic results). Close the figure after each answer. Record in the PerCell sheet how each window was chosen (InfluxMethod / EffluxMethod = auto, manual or none) and its start time, and use the manual windows in all further calculations, graphs and statistics. {manualChoicesNote}"),
+      S("ממוצעים לקבוצה וגרף עמודות",
+        "Group statistics: for each group ({groupDef}), average the {statParams} of all files (show the mean of the group). Show EACH parameter in its OWN separate figure window (one figure per parameter, NOT subplots in one figure; each saved as its own .fig/.png): a column (bar) graph of the group mean +/- SEM, one fixed colour per group (the same colours in all figures), the individual cell values overlaid as small semi-transparent jittered points, the number of cells under each group name on the x axis (for example 'CONTROL (n = 54)'), the overall test in the title (for example 'Efflux rate (mean +/- SEM) - one-way ANOVA p = 0.0002; Tukey-Kramer: other pairs ns'), a thin line at y = 0, and significance brackets ONLY for the significant pairs, each with its asterisks and p value, placed where they do not cover data (for parameters with negative values, such as the efflux rate, the bars go down from 0 and the brackets are drawn above zero). Y limits: {barYLimText} Points outside the Y limits are not drawn but stay in the mean, SEM and statistics; print how many points per group were left out of the graph."),
+      S("בדיקות סטטיסטיות ומובהקות",
+        "Statistical tests: test whether the differences between the group means are significant, for {statParams} (n = number of cells in each group). For 3 or more groups, use one-way ANOVA (anova1) followed by Tukey-Kramer post-hoc pairwise comparisons (multcompare); for 2 groups, use an unpaired two-sample t-test (ttest2). Significance level alpha = {alpha}. Show the significance on the bar graphs with a bracket for each SIGNIFICANT pair, with asterisks (* p<0.05, ** p<0.01, *** p<0.001) and the p value; non-significant pairs are not drawn (they are listed as 'ns' in the Statistics sheet and summarised as 'other pairs ns' in the title). Print all p-values to the Command Window. These functions need the Statistics and Machine Learning Toolbox: check it with license('test','Statistics_Toolbox'), and if it is missing, skip the tests with a clear warning instead of crashing."),
+      S("גרפים מסכמים לכל הקבוצות",
+        "Summary figures: (a) one graph containing the averaged traces (mean +/- SEM) of all groups overlaid (the files of each group averaged together), each group in a different color, with a legend showing n cells; {summaryShiftNote}; show only time points covered by at least 50% of the cells of each group, use the same group colours as in the bar graphs, and draw a dashed vertical line at the common onset (or the stimulus); (b) one additional graph containing a bar graph of the average influx rate of each group (the files of each group averaged together), +/- SEM, in the same style as the per-parameter bar graphs."),
+      S("ייצוא כל התוצאות לאקסל",
+        "Export to Excel: write all results and calculations to one Excel file (writetable), with separate sheets: 'Parameters' (all analysis parameters), 'PerCell' (group, file, cell number, background value, baseline, number of corrected noise points, excluded yes/no, exclusion reason, onset time, {perCellCols}), 'PerFile' (number of cells, excluded cells, responding cells and corrected noise points, file onset time, and the mean of every parameter for each file), 'PerGroup' (mean, SEM and n of every parameter for each group), 'AlignedTraces' (time plus all normalized aligned traces, per group), 'GroupMeanTraces' (time, mean and SEM for each group), 'Statistics' (parameter, test used, compared groups, mean difference, p-value, significant yes/no), 'ExcludedTraces' (group, file, cell number, reason, duration of the longest artifact in s). Let the user choose where to save the file (uiputfile)."),
+      S("שמירת הגרפים",
+        "Save figures: save every figure as both .fig and .png in a 'figures' subfolder next to the Excel output file.")
+    ];
+    // the steps less needed in a classic intact-cell experiment go to the end of the list
+    var later = ["אמפליטודה (Amplitude)", "שטח מתחת לעקומה (AUC)", "קבוע זמן הדעיכה (Tau)", "עיכוב וקינטיקה של התגובה", "ניתוח דו־פאזי – פאזה איטית ופאזה מהירה", "בחירה ידנית כשהניתוח האוטומטי נכשל"];
+    return list.filter(function(st){ return later.indexOf(st.title) < 0; })
+      .concat(later.map(function(t){ return list.filter(function(st){ return st.title === t; })[0]; }).filter(Boolean));
+  }
+
+  function buildIntact(){
+    return commonStart().concat([
+      S("זיהוי תחילת תגובה",
+        "Response onset: cells can respond with a delay and with a slow, gradual rise instead of a sharp jump (this can happen in any experiment), so do NOT define the onset as the point of maximal slope - in a slow response that point falls late or on noise. For each cleaned, normalized trace: compute the baseline mean and SD over the same baseline points (valid points {baselineFirst}-{baselineLast} of the trace); smooth the trace with a moving average of {smooth} points; the onset is the first time point after the baseline period at which the smoothed trace rises above a threshold and stays above it for at least {onsetSustain} consecutive frames ({onsetSustainSec} s). Threshold = baseline mean + the LARGER of (a) {onsetK} x baseline SD and (b) {onsetAmp} x (maximum of the smoothed trace after the baseline - baseline mean). Part (b) is required: when the baseline is very flat its SD is tiny, and a threshold based on SD alone is crossed by noise or drift long before the real response. Also record the time of the maximal slope (maximum of the first derivative) separately. A trace counts as responding, and is included in the calculations, only if an onset was found and its signal rises at least {minRespPct}% above the baseline (peak = max(F/F0) - 1 >= {minResp}). Both kinds of response are included when they pass this limit: the fast, sharp rise of normally responding cells and the slow, gradual rise of cells that do not respond normally. If the response stays below {minRespPct}%, do NOT include the cell in the calculations (rates, amplitude, AUC, tau, kinetics, averages and statistics): mark it as non-responding, report NaN for its parameters and print a warning with the file and cell number. File onset (time of receptor-mediated signal increase for the file): {fileOnsetText}"),
+      S("יישור הטריסים בזמן",
+        "Alignment ({alignRule}): {alignBody} {alignGroupsNote} Excluded traces are not aligned or used. Pad with NaN where traces do not overlap, so that traces from all files of a group can be averaged together.")
+    ]).concat(commonEnd("time of receptor-mediated signal increase"));
+  }
+
+  function buildPerm(){
+    return commonStart().concat([
+      S("זיהוי תחילת הקליטה (תאים לאחר פרמאביליזציה)",
+        "Uptake onset (permeabilized cells, no receptor stimulation; the rise reflects {signal} uptake after Ca2+ is added): cells can respond with a delay and with a slow, gradual rise instead of a sharp jump (this can happen in any experiment), so do NOT define the onset as the point of maximal slope - in a slow response that point falls late or on noise. For each cleaned, normalized trace: compute the baseline mean and SD over the same baseline points (valid points {baselineFirst}-{baselineLast} of the trace); smooth the trace with a moving average of {smooth} points; the onset is the first time point after the baseline period at which the smoothed trace rises above a threshold and stays above it for at least {onsetSustain} consecutive frames ({onsetSustainSec} s). Threshold = baseline mean + the LARGER of (a) {onsetK} x baseline SD and (b) {onsetAmp} x (maximum of the smoothed trace after the baseline - baseline mean). Part (b) is required: when the baseline is very flat its SD is tiny, and a threshold based on SD alone is crossed by noise or drift long before the real response. Also record the time of the maximal slope (maximum of the first derivative) separately. A trace counts as responding, and is included in the calculations, only if an onset was found and its signal rises at least {minRespPct}% above the baseline (peak = max(F/F0) - 1 >= {minResp}). Both kinds of response are included when they pass this limit: the fast, sharp rise of normally responding cells and the slow, gradual rise of cells that do not respond normally. If the response stays below {minRespPct}%, do NOT include the cell in the calculations (rates, amplitude, AUC, tau, kinetics, averages and statistics): mark it as non-responding, report NaN for its parameters and print a warning with the file and cell number. File onset (reference time of Ca2+-induced uptake): {fileOnsetText}"),
+      S("יישור הטריסים בזמן",
+        "Alignment ({alignRule}): {alignBody} {alignGroupsNote} Excluded traces are not aligned or used. Pad with NaN where traces do not overlap, so that traces from all files of a group can be averaged together.")
+    ]).concat(commonEnd("onset of Ca2+-induced mitochondrial uptake")).map(function(st){
+      if(st.text.indexOf("Efflux initial rate:") !== 0) return st;
+      return S(st.title, "Efflux initial rate (permeabilized cells): {effluxRule} {slowEffluxNote}");
+    });
+  }
+
+  var BUILTIN = {
+    "b:intact": { name:"תאים שלמים – INTACT CELLS", builtin:true, params:DEFAULT_PARAMS,
+                  rangeDefaults:{ cellType:"intact", influxFrom:0, influxTo:0, effluxFrom:70, effluxTo:300, effluxRangeMode:"peak" }, steps:buildIntact() },
+    "b:perm":   { name:"תאים לאחר פרמאביליזציה – Permeabilized cells", builtin:true, params:DEFAULT_PARAMS,
+                  rangeDefaults:{ cellType:"perm", influxFrom:0, influxTo:0, effluxFrom:420, effluxTo:500, effluxRangeMode:"inside" }, steps:buildPerm() },
+    "b:blank":  { name:"תבנית ריקה", builtin:true, params:DEFAULT_PARAMS, steps:[ S("שלב ראשון", "Describe the step here in English. You can use placeholders such as {bgFirst}, {bgLast}, {cellFirst}, {baselineFirst}, {baselineLast}, {baselineN}, {fitFrames}, {fitSec}, {dt}, {smooth}, {timeUnit}, {groupDef}, {signal}, {minResp}.") ] }
+  };
+
+  /* ---------- state ---------- */
+  var userTemplates = {};
+  var state = null;           // {templateId, name, params, steps:[{id,title,text,include,done}]}
+  var openIds = {};           // step id -> true when details panel is open
+  var dragId = null;
+
+  function uid(){ return "s" + Math.random().toString(36).slice(2,9); }
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+  function stateFromTemplate(id){
+    var t = BUILTIN[id] || userTemplates[id];
+    if(!t){ t = BUILTIN["b:intact"]; id = "b:intact"; }
+    return {
+      templateId:id,
+      version:BUILTIN_VERSION,
+      name:t.name,
+      params:Object.assign(normalizeParams(t.params), t.rangeDefaults || {}),
+      steps:t.steps.map(function(s){
+        return { id:uid(), title:s.title, text:s.text, include:s.include !== false, done:false };
+      })
+    };
+  }
+
+  function persist(){ storeSet({ userTemplates:userTemplates, current:state }); }
+
+  /* ---------- helpers ---------- */
+  var $ = function(id){ return document.getElementById(id); };
+  var toastTimer;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1800);
+  }
+  function showStorageNote(){ $("storageNote").classList.remove("hidden"); }
+
+  function num(v, d){ var n = parseFloat(v); return isFinite(n) ? n : d; }
+  function derived(){
+    var p = state.params;
+    var bg = Math.max(0, Math.round(num(p.bgCols, 3)));
+    var dt = num(p.dt, 3), ff = Math.max(2, Math.round(num(p.fitFrames, 15)));
+    var fitSec = Math.round(ff * dt * 100) / 100;
+    return {
+      dt:dt, bgCols:bg,
+      bgFirst: bg > 0 ? 2 : "-", bgLast: bg > 0 ? 1 + bg : "-",
+      cellFirst: 2 + bg,
+      baselineN: Math.max(1, Math.round(num(p.baselineN, 10))),
+      baselineFirst: Math.max(1, Math.round(num(p.baselineStart, 1))),
+      baselineLast: Math.max(1, Math.round(num(p.baselineStart, 1))) + Math.max(1, Math.round(num(p.baselineN, 10))) - 1,
+      baselineSkipNote: Math.max(1, Math.round(num(p.baselineStart, 1))) > 1
+        ? "; the first " + (Math.max(1, Math.round(num(p.baselineStart, 1))) - 1) + " valid points are skipped, because the signal is not yet stable at the start of the recording"
+        : "",
+      fitFrames: ff, fitSec: fitSec,
+      smooth: Math.max(1, Math.round(num(p.smooth, 3))),
+      alpha: num(p.alpha, 0.05),
+      minResp: num(p.minResp, 0.15),
+      minRespPct: Math.round(num(p.minResp, 0.15) * 100),
+      preOnsetN: Math.max(1, Math.round(num(p.preOnsetN, 5))),
+      alignMode: ["none","file","cell","all","cellAll"].indexOf(p.alignMode) >= 0 ? p.alignMode : "cellAll",
+      alignGroupsNote: p.alignMode === "cellAll"
+        ? "Here all groups ARE aligned to the same time point, so the shapes of the responses can be compared directly; differences in delay between groups are reported by the onset latency (measured before the shift) and its statistics."
+        : p.alignMode === "all"
+        ? "Here the groups ARE aligned to each other (the stimulus came at different times in different recordings), so onset differences between groups are removed from the traces; the onset latencies are measured before the shift and reported separately. The fixed influx/efflux ranges refer to the aligned time axis."
+        : "Delays in the response are a biological result (for example, a group can respond later than another) and must not be removed by the alignment: never shift groups relative to each other, so that differences in delay between groups stay visible and measurable.",
+      summaryShiftNote: p.alignMode === "cellAll"
+        ? "all groups are aligned to the same time point (the onset of the first responding cell, alignMode = 'cellAll'), so all curves start the response together"
+        : p.alignMode === "all"
+        ? "all groups are aligned to the common onset (alignMode = 'all'), so the curves start together and their shapes can be compared"
+        : "do NOT shift the groups relative to each other, so that a delayed response stays visible",
+      stimulusTime: Math.max(0, num(p.stimulusTime, 0)),
+      effluxFrames: Math.max(3, Math.round(num(p.effluxFrames, 15))),
+      effluxSec: Math.max(3, Math.round(num(p.effluxFrames, 15))) * num(p.dt, 3),   // 15 frames x 3 s = 45 s (same convention as the influx)
+      effluxSearch: num(p.effluxSearch, 90),
+      effluxShift: Math.max(0, Math.round(num(p.effluxShift, 2))),
+      minFitR2: num(p.minFitR2, 0.5),
+      saveManualChoices: p.saveManualChoices === "false" ? "false" : "true",
+      reuseManualChoices: p.reuseManualChoices === "false" ? "false" : "true",
+      manualChoicesFile: (function(){
+        var f = String(p.manualChoicesFile || "").trim().replace(/[\\\/:*?"<>|]/g, "_") || "manual_choices.csv";
+        return /\.csv$/i.test(f) ? f : f + ".csv";
+      })(),
+      manualChoicesNote: (function(){
+        if(p.saveManualChoices === "false") return "Manual choices are not saved (saveManualChoices = false): on a re-run the questions are asked again.";
+        var f = String(p.manualChoicesFile || "").trim().replace(/[\\\/:*?"<>|]/g, "_") || "manual_choices.csv";
+        if(!/\.csv$/i.test(f)) f += ".csv";
+        var save = "Save the manual choices so that the analysis can be repeated (saveManualChoices = true): write every answer immediately (after each cell, so nothing is lost if the run stops) with writetable to the CSV file manualChoicesFile ('" + f + "') in the data folder, one row per choice: File (file name), Cell, Col (sheet column of the cell), Kind (influx/efflux), Action (manual/nan), StartTime_s (start of the picked window on the recorded time axis). Choices kept with 'Skip all remaining questions' or by closing the dialog are not saved. ";
+        var reuse = p.reuseManualChoices === "false"
+          ? "On a re-run (reuseManualChoices = false), ignore the saved file, ask again and overwrite the file with the new choices. "
+          : "On a re-run (reuseManualChoices = true), FIRST apply the saved choices without asking: influx before efflux (a manual influx changes the efflux search), the last saved row wins; match the files by name without the .xls/.xlsx extension, ignoring case, spaces and signs, and the cells by their sheet column; re-fit a saved manual window from the saved start time with the current number of points; 'nan' marks the cell (influx) or its efflux as no response. Ask only about cells without a saved choice, append the new answers to the same file, print how many saved choices were applied, and warn about saved rows whose files are not in the folder (they are ignored). The user can delete a row in the CSV to be asked about that cell again. ";
+        return save + reuse + "Also write all choices used in the run to a sheet 'ManualChoices' in the Excel output.";
+      })(),
+      influxRule: p.influxMode === "onset"
+        ? "for each trace, fit a straight line (polyfit, degree 1) to the " + ff + " points (" + fitSec + " s) following the onset (" + (p.influxStart === "cell" ? "each cell's own onset" : "the file's onset") + "). The slope (F/F0 per s) is the influx initial rate. Because the onset is a threshold crossing, for delayed, slow responses the fit starts at the beginning of the gradual rise. (influxMode = 'onset')"
+        : "the influx is the FASTEST rise of the signal over a short time (influxMode = 'steepest'). For each responding trace, compute the slope (linear fit, polyfit degree 1, on the cleaned normalized trace) of every " + ff + "-point window (" + fitSec + " s) and take the window with the LARGEST slope among windows that start after the baseline period, no earlier than " + ff + " points before the cell's onset (a high threshold can mark the onset a little late), and end at or before the cell's maximum (so the window always lies on the rising phase, never on noise before the response or on the decline). The slope (F/F0 per s) of that window is the influx initial rate. In normally responding cells the influx is expected to be fast, with a sharp rise; in cells that do not respond normally it can be slow, with a gradual rise. Both are measured the same way, and both are included as long as the signal rises at least " + Math.round(num(p.minResp, 0.15) * 100) + "% above the baseline. Delayed, slow responses are handled because the search follows each cell's own onset and maximum.",
+      influxRangeNote: (function(){
+        var a = num(p.influxFrom, 0), b = num(p.influxTo, 0);
+        if(!(b > a)) return "";
+        return "The response is expected between " + a + " and " + b + " s: the influx window must start inside this range (search only windows starting inside it; with the onset rule, if the onset lies outside it, use the steepest " + Math.max(2, Math.round(num(p.fitFrames, 15))) + "-point rise starting inside " + a + "-" + b + " s instead). ";
+      })(),
+      effluxRule: (function(){
+        var ef = Math.max(3, Math.round(num(p.effluxFrames, 15))), es = num(p.effluxSearch, 90),
+            esh = Math.max(0, Math.round(num(p.effluxShift, 2))), esec = ef * num(p.dt, 3),
+            note = num(p.effluxEarliest, 0) > 0 ? "; the efflux window may not start before " + num(p.effluxEarliest, 0) + " s" : "",
+            a = num(p.effluxFrom, 0), b = num(p.effluxTo, 0);
+        if(b > a && a >= 0 && (a > 0 || b > 0)){
+          if(p.effluxRangeMode === "peak"){
+            return "the efflux window starts AT the cell's maximum (effluxRangeMode = 'fromPeak'): do NOT search for the steepest window. For each cell, fit a straight line (polyfit, degree 1) to the " + ef + " points (" + esec + " s) starting at the cell's maximum (the maximum of the smoothed trace after the onset, the same point used for the peak); the slope is the efflux initial rate. In intact cells the signal declines in " + a + "-" + b + " s; this range is shown in the graphs but does not move the window. Save the window start time, the slope, R^2 and the slope on the original (not normalized) scale, and show the window and the fitted line in the per-cell graph.";
+          }
+          if(p.effluxRangeMode === "whole"){
+            return "the efflux range is fixed at " + a + "-" + b + " s (" + (p.cellType === "intact" ? "in intact cells the signal declines in this period" : "after the uptake there is a plateau, and the efflux takes place in this period") + "). For each cell fit ONE straight line through all points between " + a + " and " + b + " s; the slope is the efflux initial rate (negative). Save the slope, R^2 and the slope on the original (not normalized) scale, and show the range and the fitted line in the per-cell graph. If the cell's maximum falls inside the range, use only the points after the maximum.";
+          }
+          return "the efflux range is fixed at " + a + "-" + b + " s (" + (p.cellType === "intact" ? "in intact cells the signal declines in this period" : "after the uptake there is a plateau, and the efflux takes place in this period") + "). For each cell, compute the slope of every " + ef + "-point window (" + esec + " s) that lies ENTIRELY inside " + a + "-" + b + " s AND starts at or after the cell's maximum (the efflux is the decline after the peak; a window may never start on the rising phase) and take the window with the most negative slope as the efflux initial rate. Save the window start time, the slope, R^2 and the slope on the original (not normalized) scale, and show the range, the window and the fitted line in the per-cell graph.";
+        }
+        if(p.cellType === "intact") return "for each trace, identify the start of the declining phase of the signal after the response (the point after the maximum where the signal starts to decrease). The window may never start before the cell's maximum. Fit a straight line to the " + ef + " points following this point. The slope is the efflux initial rate (expected to be negative). Save the R^2 and show the fitted line in the graph.";
+        return "after the uptake there is a plateau and then the efflux phase, which starts at about the same time in all cells of a recording (around 400 s in our experiments). (1) Group efflux time: the time of the steepest " + ef + "-point fall of the group's MEDIAN trace after its maximum, using only clean (non-excluded) traces and only time points covered by at least 50% of the traces, ignoring the last 10% of the recording (so helper columns or noisy traces cannot move it)" + note + ". (2) For each cell, compute the slope of every " + ef + "-point window that starts at or after the cell's maximum and whose start lies within +/- " + es + " s of the group efflux time. The separate falls are the local minima of these slopes (within +/- 5 points) that reach at least 70% of the steepest one; take the fall nearest to the group efflux time. (3) The efflux window starts " + esh + " frames after the start of that steepest window (manual windows started a median 6 s later) and is " + ef + " points long (" + esec + " s). Fit a straight line; the slope is the efflux initial rate (negative). Save the window start time, the slope, R^2, and the slope on the original (not normalized) scale, and show the fitted line and the window start in the per-cell graph.";
+      })(),
+      effluxEarliestNote: num(p.effluxEarliest, 0) > 0
+        ? "; the efflux window may not start before " + num(p.effluxEarliest, 0) + " s"
+        : "",
+      onsetK: num(p.onsetK, 3),
+      onsetAmp: num(p.onsetAmp, 0.1),
+      fileOnsetRule: p.fileOnsetRule === "first" ? "first" : "median",
+      fileOnsetShort: p.fileOnsetRule === "first" ? "its first responding cell" : "the median onset of its responding cells",
+      fileOnsetText: p.fileOnsetRule === "first"
+        ? "the onset of the first responding trace in the file."
+        : "the MEDIAN of the onsets of the responding traces in the file (rounded to a whole frame). Do not use the earliest cell: one cell with a false early onset would move the whole file. Also report the earliest onset in the file separately.",
+      onsetSustain: Math.max(1, Math.round(num(p.onsetSustain, 3))),
+      onsetSustainSec: Math.max(1, Math.round(num(p.onsetSustain, 3))) * num(p.dt, 3),
+      slowEffluxNote: (function(){
+          var list = String(p.slowEffluxGroups || "").split(",").map(function(x){ return x.trim(); }).filter(Boolean);
+          if(!list.length) list = groupRows(p).map(function(g){ return g.name; }).filter(function(n){ return /^(sh|si)/i.test(n); });
+          return "In cells with inhibited Ca2+ efflux - knockdown (sh/si), a chemical inhibitor, or a mutant that inhibits Ca2+ efflux" + (list.length ? " (here: " + list.join(", ") + ")" : "") + " - the efflux is expected to be SLOW (a shallow decline after the peak), while the influx is still expected to be fast in normally responding cells. ALWAYS calculate the efflux for every included cell, however shallow it is, and even if the slope comes out positive: take the window chosen by the rule above (if no window can be placed, use the " + Math.max(3, Math.round(num(p.effluxFrames, 15))) + " points right after the maximum and record EffluxMethod = 'afterPeak'), keep its slope as it is and never set it to NaN because the slope is small or positive or the R^2 is low. R^2 is reported only as information on how well the straight line fits the points of the window (with a shallow decline it is naturally low, because the decline is close to the noise); it is not used to reject the efflux.";
+        })(),
+      delayGroups: (function(){
+        var sh = groupRows(p).map(function(g){ return g.name; }).filter(function(n){ return /^sh/i.test(n); });
+        return sh.length ? sh.join(", ") : "knockdown groups";
+      })(),
+      latencyRef: num(p.stimulusTime, 0) > 0
+        ? "the stimulus time (" + num(p.stimulusTime, 0) + " s)"
+        : "the start of the recording (t = 0; set stimulusTime to measure the latency from the stimulus)",
+      twoPhaseWhat: p.twoPhaseFor === "efflux" ? "efflux" : p.twoPhaseFor === "influx" ? "influx" : "efflux and influx",
+      twoPhaseBody: (function(){
+        var m = Math.max(3, Math.round(num(p.minPhaseFrames, 5))), fr = num(p.effluxDelayFrac, 0.1), parts = [];
+        var fit = "fit a CONTINUOUS two-line (hinge) model y = a + b1 x min(t - tb, 0) + b2 x max(t - tb, 0); the phase boundary tb is the data point that gives the smallest total squared error, with at least " + m + " points (" + (m * num(p.dt, 3)) + " s) in each phase. Save the slope of phase 1, the slope of phase 2, their ratio (phase 2 / phase 1) and the boundary time";
+        if(p.twoPhaseFor !== "influx") parts.push("EFFLUX: (1) Efflux delay = time from the cell's maximum until the smoothed trace falls below maximum - " + fr + " x amplitude and stays there for at least " + Math.max(1, Math.round(num(p.onsetSustain, 3))) + " frames. (2) Decay times t10, t50 and t90 = time from the maximum until the smoothed trace first falls by 10%, 50% and 90% of the amplitude (model-free; NaN if not reached). (3) Two phases of the decline: on the cleaned trace from the cell's maximum to the end of the efflux range (or tauWindow s after the maximum if no range is set), " + fit + " (in s from the maximum).");
+        if(p.twoPhaseFor !== "efflux") parts.push("INFLUX: on the cleaned trace from the start of the influx search (no earlier than the end of the baseline) to the cell's maximum, " + fit + " (in s from the onset).");
+        return parts.join(" ");
+      })(),
+      processedXAxis: p.alignMode === "cellAll"
+        ? "time (s) on the aligned axis, on which every responding cell starts its response at the same time point: the common onset (the onset of the first responding cell). Draw a dashed vertical line labelled 'common onset' at that time. Non-responding and excluded traces have no onset and are drawn on their recorded time axis."
+        : "time from the start of the experiment (s, t = 0 = start of the experiment), with a dashed vertical line at the stimulus time if it is known (stimulusTime > 0), otherwise at the file's " + (p.cellType === "perm" ? "onset of Ca2+-induced mitochondrial uptake" : "time of receptor-mediated signal increase") + ".",
+      alignBody: p.alignMode === "cellAll"
+        ? "Find the FIRST responding cell: the cell with the earliest onset among all responding cells of all files and all groups. Shift EVERY responding cell (each one by its own amount, by whole frames) so that its own onset falls on the onset time of that first cell. In this way all traces start the response at the same time point: within each file, within each group, and across all groups. Traces may only move earlier; pad with NaN where they do not overlap. Measure the onset latency, time to peak and all rates BEFORE the shift (on the recorded time axis), so that delays are still reported; the fixed influx/efflux ranges refer to the recorded time axis of each cell. Show the result in (1) one aligned-traces graph for EACH Excel file separately, (2) one graph for EACH group with all traces of all cells of all files of that group, starting the response at the same time point, with the group mean +/- SEM, and (3) the summary graph of all groups, aligned to the same time point. Draw a dashed vertical line labelled 'common onset' at that time in all these graphs."
+        : p.alignMode === "all"
+        ? "Align ALL files of ALL groups to one common time: shift every file (all its cells together, by whole frames) so that its onset (" + (p.fileOnsetRule === "first" ? "its first responding cell" : "the median onset of its responding cells") + ") falls on the median file onset of all files - traces may move earlier or later; pad with NaN. t = 0 of the aligned axis is the start of the experiment."
+        : p.alignMode === "cell"
+        ? "Within each group only, shift every cell by whole frames so that its own onset falls on the earliest onset of that group. Note: this removes the delay differences between cells, so measure the onset latency before shifting."
+        : p.alignMode === "file"
+          ? "Within each group only, shift all cells of a file together, by whole frames, so that the file's onset (" + (p.fileOnsetRule === "first" ? "its first responding cell" : "the median onset of its responding cells") + ") falls on the earliest file onset of that group; t = 0 stays the start of the experiment."
+          : "Do not shift the traces: keep every trace on its recorded time axis (t = 0 = start of the experiment), because the stimulus is given at the same time in every recording" + (num(p.stimulusTime, 0) > 0 ? " (at " + num(p.stimulusTime, 0) + " s; draw a dashed vertical line there in all time graphs)." : "."),
+      influxStart: p.influxStart === "cell" ? "cell" : "file",
+      includeNonResp: p.includeNonResp === "true" ? "true" : "false",
+      alignRule: p.alignMode === "cellAll"
+        ? "alignMode = 'cellAll': every cell is shifted so that its onset falls on the onset of the first responding cell"
+        : p.alignMode === "all"
+        ? "alignMode = 'all': all files of all groups are shifted to a common onset"
+        : p.alignMode === "cell"
+        ? "alignMode = 'cell': every cell is shifted by its own onset"
+        : p.alignMode === "file"
+          ? "alignMode = 'file': all cells of a file are shifted together, by the file's onset (" + (p.fileOnsetRule === "first" ? "its first responding cell" : "the median onset of its responding cells") + ")"
+          : "alignMode = 'none': traces are not shifted",
+      startRule: p.influxStart === "cell"
+        ? "influxStart = 'cell': each cell's own onset"
+        : "influxStart = 'file': the file's onset, i.e. " + (p.fileOnsetRule === "first" ? "its first responding cell" : "the median onset of its responding cells"),
+      nonRespRule: p.includeNonResp === "true"
+        ? "includeNonResponders = true: non-responding cells are also included"
+        : "includeNonResponders = false: non-responding cells are left out",
+      aucSec: num(p.aucSec, 300),
+      barYLimText: (function(){
+        var items = barYLimItems(p);
+        var auto = "automatic - from the mean +/- SEM, the brackets and the bulk of the individual values (about the 2nd-98th percentile), so that a few extreme cells do not compress the graph.";
+        if(!items.length) return auto;
+        return "fixed for " + items.map(function(it){ return it.name + " (" + (isNaN(it.lo) ? "auto" : it.lo) + " to " + (isNaN(it.hi) ? "auto, above the brackets" : it.hi) + ")"; }).join(", ") + " (parameter barYLimits); " + auto.replace("automatic -", "the other parameters and limits: automatic -");
+      })(),
+      tauSec: num(p.tauSec, 300),
+      spikeMaxSec: num(p.spikeMaxSec, 10),
+      spikeFrames: Math.max(1, Math.floor(num(p.spikeMaxSec, 10) / Math.max(num(p.dt, 3), 1e-9) + 1e-9)),
+      spikeK: num(p.spikeK, 5),
+      medWin: Math.max(3, Math.round(num(p.medWin, 7))),
+      maxFF0: num(p.maxFF0, 2.5),
+      oorMaxSec: num(p.oorMaxSec, 100),
+      minFF0: num(p.minFF0, 0.8),
+      signal: String(p.signal || "").trim() || "Ca2+",
+      fileDesc: ({ both:"Excel file (*.xls and *.xlsx)", xlsx:"Excel file (*.xlsx)", xls:"Excel file (*.xls)", csv:"CSV file (*.csv)" })[p.fileType] || "Excel file (*.xls and *.xlsx)",
+      timeUnit: p.timeUnit === "s" ? "s" : "ms",
+      timeNote: p.timeUnit === "s" ? "" : "; convert it to seconds (divide by 1000) before all plots and calculations",
+      layout: p.layout === "folders" ? "folders" : "labels",
+      loadData: null, groupDef: null,
+      groups: groupRows(p).map(function(g){ return g.name; }),
+      labels: groupRows(p).map(function(g){ return g.label; })
+    };
+  }
+  /* "Efflux:-0.012; Peak:0:2" -> [{name, lo, hi}] */
+  function barYLimItems(p){
+    return String(p.barYLim || "").split(/[;,\n]+/).map(function(x){ return x.trim(); }).filter(Boolean).map(function(x){
+      var a = x.split(":").map(function(y){ return y.trim(); });
+      return { name:a[0], lo:a.length > 1 && a[1] !== "" ? parseFloat(a[1]) : NaN, hi:a.length > 2 && a[2] !== "" ? parseFloat(a[2]) : NaN };
+    }).filter(function(it){ return it.name && (!isNaN(it.lo) || !isNaN(it.hi)); });
+  }
+  /* groups with a name; an empty file-name text falls back to the group name */
+  function groupRows(p){
+    return (p.groupList || []).map(function(g){
+      var name = String(g.name || "").trim(), label = String(g.label || "").trim();
+      return { name:name || label, label:label || name };
+    }).filter(function(g){ return g.name; });
+  }
+  function exampleFiles(d){
+    var lab = d.labels[0] || "control";
+    return "1 - " + lab + ", 2 - " + lab + ", 3 - " + lab;
+  }
+  function fill(text){
+    var d = derived();
+    d.loadData = d.layout === "folders"
+      ? "for each group, let the user select the group folder (uigetdir) and read every " + d.fileDesc + " in the folder (readmatrix)."
+      : "let the user select the data folder (uigetdir) and read every " + d.fileDesc + " in the folder (readmatrix). Assign each file to a group by the group label text in its file name (see DATA STRUCTURE; for example, files named " + exampleFiles(d) + " all belong to " + (d.groups[0] || "the same group") + "). Match case-insensitively. If a file name matches more than one group label because one label is contained in another (e.g. 'SHTMEM65' contains 'HTMEM65'), assign it to the longest matching label without a warning; print a warning only for files that match no group or labels that are not contained in one another.";
+    (function(){
+      var inc = (state.steps || []).filter(function(st){ return st.include; }).map(function(st){ return st.text; });
+      var has = function(key){ return inc.some(function(t){ return t.indexOf(key) >= 0; }); };
+      var sp = [], pc = [];
+      if(has("Peak: for each trace")){ sp.push("peak"); pc.push("peak"); }
+      if(has("Amplitude: for each responding trace")){ sp.push("amplitude"); pc.push("amplitude"); }
+      if(has("Area under the curve (AUC)")){ sp.push("AUC"); pc.push("AUC"); }
+      if(has("Influx initial rate")){ sp.push("influx rate"); pc.push("influx window start, influx slope, influx R^2, influx method"); }
+      if(has("Efflux initial rate")){ sp.push("efflux rate"); pc.push("efflux window start, efflux slope, efflux R^2, efflux slope on the original scale, efflux method"); }
+      if(has("Decay time constant (tau)")){ sp.push("tau"); pc.push("tau, tau R^2"); }
+      if(has("Response delay and kinetics")){ sp.push("onset latency", "time to peak", "rise t50"); pc.push("onset latency, time to peak, rise t50, time of maximal slope"); }
+      if(has("Two-phase analysis")){
+        var tf = state.params.twoPhaseFor;
+        if(tf !== "influx"){ sp.push("efflux delay", "efflux phase 1 and phase 2 slopes", "efflux phase boundary", "decay t50"); pc.push("efflux delay, decay t10/t50/t90, efflux phase 1 and 2 slopes, phase ratio, phase boundary, biphasic yes/no"); }
+        if(tf !== "efflux"){ sp.push("influx phase 1 and phase 2 slopes", "influx phase boundary"); pc.push("influx phase 1 and 2 slopes, phase ratio, phase boundary, biphasic yes/no"); }
+      }
+      if(!sp.length){ sp.push("calculated parameters"); pc.push("all calculated parameters"); }
+      d.statParams = sp.length > 1 ? sp.slice(0, -1).join(", ") + " and " + sp[sp.length - 1] : sp[0];
+      d.perCellCols = pc.join(", ");
+    })();
+    d.groupDef = d.layout === "folders"
+      ? "all files in the same group folder"
+      : "all files with the same label in the file name, for example: " + exampleFiles(d);
+    return String(text).replace(/\{(\w+)\}/g, function(m, k){
+      return Object.prototype.hasOwnProperty.call(d, k) && k !== "groups" ? String(d[k]) : m;
+    });
+  }
+
+  /* ---------- copy with fallback (clipboard API may be blocked in iframes) ---------- */
+  function copyText(text){
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch(e){}
+      document.body.removeChild(ta);
+      toast(ok ? "הועתק" : "ההעתקה נחסמה. סמני את הטקסט והעתיקי ידנית");
+    }
+    if(navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(function(){ toast("הועתק"); }, fallback);
+    } else { fallback(); }
+  }
+
+  function download(filename, text, type){
+    try{
+      var blob = new Blob([text], { type:type || "text/plain;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    } catch(e){ toast("ההורדה נחסמה כאן. אפשר להעתיק במקום זה"); }
+  }
+
+  /* ---------- template select ---------- */
+  function renderTemplateSelect(){
+    var sel = $("tplSelect"); sel.innerHTML = "";
+    var g1 = document.createElement("optgroup"); g1.label = "תבניות מובנות";
+    Object.keys(BUILTIN).forEach(function(id){
+      var o = document.createElement("option"); o.value = id; o.textContent = BUILTIN[id].name; g1.appendChild(o);
+    });
+    sel.appendChild(g1);
+    var ids = Object.keys(userTemplates);
+    if(ids.length){
+      var g2 = document.createElement("optgroup"); g2.label = "התבניות שלי";
+      ids.sort(function(a,b){ return userTemplates[a].name.localeCompare(userTemplates[b].name, "he"); })
+         .forEach(function(id){
+           var o = document.createElement("option"); o.value = id; o.textContent = userTemplates[id].name; g2.appendChild(o);
+         });
+      sel.appendChild(g2);
+    }
+    if(state && (BUILTIN[state.templateId] || userTemplates[state.templateId])) sel.value = state.templateId;
+    updateDelButton();
+  }
+  function updateDelButton(){
+    var id = $("tplSelect").value;
+    $("btnDelTpl").disabled = !userTemplates[id];
+  }
+
+  /* ---------- steps ---------- */
+  function moveStep(from, to){
+    if(to < 0 || to >= state.steps.length || from === to) return;
+    var s = state.steps.splice(from, 1)[0];
+    state.steps.splice(to, 0, s);
+    changed(true);
+  }
+  function indexOfId(id){ for(var i=0;i<state.steps.length;i++){ if(state.steps[i].id === id) return i; } return -1; }
+
+  function renderSteps(){
+    var list = $("steps"); list.innerHTML = "";
+    state.steps.forEach(function(step, i){
+      var li = document.createElement("li");
+      li.className = "step" + (step.done ? " is-done" : "") + (step.include ? "" : " excluded");
+      li.dataset.id = step.id;
+
+      var head = document.createElement("div"); head.className = "step-head";
+
+      var handle = document.createElement("span"); handle.className = "handle"; handle.textContent = "⋮⋮"; handle.title = "גררי כדי לשנות סדר";
+      handle.addEventListener("mousedown", function(){ li.draggable = true; });
+      handle.addEventListener("mouseup", function(){ li.draggable = false; });
+
+      var n = document.createElement("span"); n.className = "num"; n.textContent = i + 1;
+
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = step.done; cb.title = "סימון שהשלב בוצע";
+      cb.addEventListener("change", function(){ step.done = cb.checked; li.classList.toggle("is-done", step.done); changed(false); });
+
+      var title = document.createElement("input"); title.type = "text"; title.className = "title"; title.value = step.title;
+      title.addEventListener("input", function(){ step.title = title.value; changed(false); });
+
+      var actions = document.createElement("div"); actions.className = "step-actions";
+      function btn(label, tip, fn, cls){
+        var b = document.createElement("button"); b.type = "button"; b.textContent = label; b.title = tip;
+        if(cls) b.className = cls; b.addEventListener("click", fn); actions.appendChild(b); return b;
+      }
+      btn(step.include ? "✓ בפקודה" : "➕ הוספה לפקודה",
+          step.include ? "לחיצה מוציאה את השלב מהפקודה" : "הוספת השלב לחלון הפקודה",
+          function(){
+            step.include = !step.include; changed(true);
+            var pr = $("prompt"); pr.classList.remove("flash"); void pr.offsetWidth; pr.classList.add("flash");
+            toast(step.include ? "השלב נוסף לפקודה" : "השלב הוצא מהפקודה");
+          }, step.include ? "in-prompt" : "add-btn");
+      btn("▲", "הזזה למעלה", function(){ moveStep(indexOfId(step.id), indexOfId(step.id) - 1); }).disabled = i === 0;
+      btn("▼", "הזזה למטה", function(){ moveStep(indexOfId(step.id), indexOfId(step.id) + 1); }).disabled = i === state.steps.length - 1;
+      btn(openIds[step.id] ? "סגירה" : "פרטים", "עריכת ההוראה לקוד", function(){
+        openIds[step.id] = !openIds[step.id]; renderSteps();
+      });
+      var del = btn("✕", "מחיקת השלב", function(){
+        if(del.dataset.armed){ state.steps.splice(indexOfId(step.id), 1); delete openIds[step.id]; changed(true); return; }
+        del.dataset.armed = "1"; del.textContent = "למחוק?";
+        setTimeout(function(){ if(del.isConnected){ delete del.dataset.armed; del.textContent = "✕"; } }, 2500);
+      }, "danger");
+
+      head.appendChild(handle); head.appendChild(n); head.appendChild(cb); head.appendChild(title); head.appendChild(actions);
+      li.appendChild(head);
+
+      if(openIds[step.id]){
+        var body = document.createElement("div"); body.className = "step-body";
+        var ta = document.createElement("textarea"); ta.value = step.text; ta.spellcheck = false;
+        var pv = document.createElement("div"); pv.className = "preview"; pv.textContent = fill(step.text);
+        ta.addEventListener("input", function(){ step.text = ta.value; pv.textContent = fill(step.text); changed(false); });
+        var lbl = document.createElement("div"); lbl.className = "muted"; lbl.style.marginTop = "6px";
+        lbl.textContent = "איך השלב ייראה בפקודה (עם הערכים של הפרמטרים):";
+        body.appendChild(ta); body.appendChild(lbl); body.appendChild(pv);
+        li.appendChild(body);
+      }
+
+      /* drag and drop */
+      li.addEventListener("dragstart", function(e){
+        dragId = step.id; li.classList.add("dragging");
+        try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", step.id); } catch(err){}
+      });
+      li.addEventListener("dragend", function(){
+        li.draggable = false; li.classList.remove("dragging"); dragId = null;
+        Array.prototype.forEach.call(list.children, function(c){ c.classList.remove("over-before","over-after"); });
+      });
+      li.addEventListener("dragover", function(e){
+        if(!dragId || dragId === step.id) return;
+        e.preventDefault();
+        var r = li.getBoundingClientRect(), before = e.clientY < r.top + r.height / 2;
+        li.classList.toggle("over-before", before); li.classList.toggle("over-after", !before);
+      });
+      li.addEventListener("dragleave", function(){ li.classList.remove("over-before","over-after"); });
+      li.addEventListener("drop", function(e){
+        e.preventDefault();
+        if(!dragId || dragId === step.id) return;
+        var r = li.getBoundingClientRect(), before = e.clientY < r.top + r.height / 2;
+        var from = indexOfId(dragId), target = indexOfId(step.id);
+        var s = state.steps.splice(from, 1)[0];
+        target = indexOfId(step.id);
+        state.steps.splice(before ? target : target + 1, 0, s);
+        changed(true);
+      });
+
+      list.appendChild(li);
+    });
+    updateProgress();
+  }
+
+  function updateProgress(){
+    var total = state.steps.length, done = state.steps.filter(function(s){ return s.done; }).length;
+    $("progressBar").style.width = total ? (100 * done / total) + "%" : "0";
+    $("progressText").textContent = "בוצעו " + done + " מתוך " + total + " שלבים";
+  }
+
+  /* ---------- params ---------- */
+  var PARAM_IDS = ["desc","signal","dt","bgCols","baselineStart","baselineN","fitFrames","influxMode","smooth","minResp","slowEffluxGroups","alpha","preOnsetN","aucSec","tauSec","barYLim","alignMode","influxStart","includeNonResp","stimulusTime","onsetK","onsetSustain","onsetAmp","fileOnsetRule","twoPhaseFor","minPhaseFrames","effluxDelayFrac","effluxFrames","effluxSearch","effluxShift","effluxEarliest","effluxFrom","effluxTo","effluxRangeMode","influxFrom","influxTo","minFitR2","saveManualChoices","reuseManualChoices","manualChoicesFile","spikeMaxSec","spikeK","medWin","maxFF0","minFF0","oorMaxSec","timeUnit","fileType","layout","extraReq"];
+  function renderParams(){
+    PARAM_IDS.forEach(function(k){ $("p_" + k).value = state.params[k] == null ? "" : state.params[k]; });
+    renderGroups();
+    updateDerivedInfo();
+  }
+  /* any parameter change: refresh info, open previews (without stealing focus) and the prompt */
+  function paramsChanged(){
+    updateDerivedInfo();
+    Array.prototype.forEach.call(document.querySelectorAll(".step"), function(li){
+      var st = state.steps[indexOfId(li.dataset.id)], pv = li.querySelector(".preview");
+      if(st && pv) pv.textContent = fill(st.text);
+    });
+    renderPrompt(); persist();
+  }
+
+  /* ---------- groups table ---------- */
+  function renderGroups(){
+    var box = $("groupRows"); box.innerHTML = "";
+    state.params.groupList.forEach(function(g, i){
+      var row = document.createElement("div"); row.className = "grp-row";
+      var nm = document.createElement("input"); nm.type = "text"; nm.value = g.name || ""; nm.placeholder = "Group" + (i + 1);
+      var lb = document.createElement("input"); lb.type = "text"; lb.value = g.label || ""; lb.placeholder = (g.name || "group" + (i + 1)).toLowerCase();
+      nm.addEventListener("input", function(){ g.name = nm.value; if(!g.label) lb.placeholder = (nm.value || "group" + (i + 1)).toLowerCase(); paramsChanged(); });
+      lb.addEventListener("input", function(){ g.label = lb.value; paramsChanged(); });
+      var del = document.createElement("button"); del.type = "button"; del.textContent = "✕"; del.title = "מחיקת הקבוצה";
+      del.addEventListener("click", function(){ state.params.groupList.splice(i, 1); renderGroups(); paramsChanged(); });
+      row.appendChild(nm); row.appendChild(lb); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  function updateDerivedInfo(){
+    var d = derived();
+    $("p_fitSec").value = d.fitSec + " שניות";
+    $("p_spikeFrames").value = "עד " + d.spikeFrames + " פריימים";
+    $("colInfo").textContent = d.bgCols > 0
+      ? "לכן: עמודות רקע " + d.bgFirst + "–" + d.bgLast + ", עמודות תאים מ־" + d.cellFirst + " והלאה."
+      : "לכן: אין עמודות רקע, ועמודות התאים מתחילות בעמודה 2.";
+    var ext = ({ both:".xls", xlsx:".xlsx", xls:".xls", csv:".csv" })[state.params.fileType] || ".xls";
+    $("groupExample").textContent = d.groups.length
+      ? "Example: \"1 - " + d.labels[0] + ext + "\" -> " + d.groups[0]
+      : "Add at least one group.";
+  }
+
+  /* ---------- prompt ---------- */
+  function header(){
+    var d = derived();
+    var groups = d.groups.length ? d.groups : ["Group 1"];
+    var lines = [];
+    lines.push("Generate a complete, well-commented MATLAB script (R2021a or later, base MATLAB only if possible) for analyzing calcium imaging experiments.");
+    lines.push("Experiment type: " + (String(state.params.desc || "").trim() || state.name));
+    lines.push("Measured signal: " + d.signal + " (single-cell fluorescence imaging).");
+    lines.push("");
+    lines.push("DATA STRUCTURE");
+    if(d.layout === "folders"){
+      lines.push("- There are " + groups.length + " experimental group(s): " + groups.join(", ") + ". Each group is a separate folder that contains several Excel files (.xlsx); all files in one folder belong to the same group.");
+    } else {
+      var labs = d.labels.length ? d.labels : groups;
+      lines.push("- There are " + groups.length + " experimental group(s): " + groups.join(", ") + ". All data files (" + d.fileDesc.replace(/^.*?\(/, "").replace(/\)$/, "") + ") are in one folder. Each group consists of several separate files with the same label in the file name (for example: " + exampleFiles(d) + "); all files with the same label belong to the same group.");
+      lines.push("- A file belongs to a group if its file name contains the group's label text (case-insensitive):");
+      groups.forEach(function(g, i){ lines.push("    " + g + "  <-  file names containing '" + labs[i] + "'"); });
+      lines.push("- Every group is a separate experimental condition (a different treatment): never merge groups, and analyze, average, test and plot each group on its own, even when one label is contained in another. If a file name contains more than one label, it belongs to the group with the longest matching label (e.g. a file named '1 - SHTMEM65' belongs to SHTMEM65, not to HTMEM65).");
+    }
+    lines.push("- In every file: column 1 = time (" + d.timeUnit + "), frame interval = " + d.dt + " s." + (d.timeUnit === "ms" ? " Convert time to seconds for all plots and calculations." : ""));
+    if(d.bgCols > 0){
+      lines.push("- Columns " + d.bgFirst + "-" + d.bgLast + " (the " + d.bgCols + " columns after the time column) are background measurements.");
+    } else {
+      lines.push("- There are no background columns.");
+    }
+    lines.push("- Columns " + d.cellFirst + " and up: each column is a single-cell fluorescence measurement of " + d.signal + " levels (arbitrary units).");
+    lines.push("");
+    lines.push("PARAMETERS (define them all at the top of the script in a clearly marked USER PARAMETERS section)");
+    lines.push("- frameInterval = " + d.dt + "; % s");
+    lines.push("- timeUnit = '" + d.timeUnit + "'; % unit of column 1");
+    lines.push("- nBackgroundCols = " + d.bgCols + ";");
+    lines.push("- baselineStart = " + d.baselineFirst + "; % first valid point of the baseline");
+    lines.push("- nBaselinePoints = " + d.baselineN + "; % baseline = valid points " + d.baselineFirst + "-" + d.baselineLast);
+    lines.push("- influxMode = '" + (state.params.influxMode === "onset" ? "onset" : "steepest") + "'; % 'steepest': fastest rise (steepest short window) between onset and maximum; 'onset': window right after the onset");
+    lines.push("- nFitFrames = " + d.fitFrames + "; % points in the influx window = " + d.fitSec + " s");
+    lines.push("- smoothWindow = " + d.smooth + ";");
+    lines.push("- alpha = " + d.alpha + "; % significance level for the statistical tests");
+    lines.push("- minResponse = " + d.minResp + "; % a cell is included only if its signal rises at least " + d.minRespPct + "% above the baseline (peak = max(F/F0) - 1)");
+    lines.push("- nPreOnsetPoints = " + d.preOnsetN + "; % points before the onset used as local baseline for the amplitude");
+    lines.push("- aucWindow = " + d.aucSec + "; % s after the onset integrated for the AUC");
+    lines.push("- tauWindow = " + d.tauSec + "; % s after the peak used for the exponential (tau) fit");
+    (function(){
+      var it = barYLimItems(state.params);
+      lines.push("- barYLimits = {" + it.map(function(x){ return "'" + x.name.replace(/'/g, "''") + "', [" + (isNaN(x.lo) ? "NaN" : x.lo) + " " + (isNaN(x.hi) ? "NaN" : x.hi) + "]"; }).join("; ") + "}; % fixed Y limits [min max] per parameter for the bar graphs (NaN = automatic; {} = all automatic)");
+    })();
+    lines.push("- nEffluxFrames = " + d.effluxFrames + "; % points in the efflux fit (" + d.effluxSec + " s)");
+    lines.push("- effluxSearchWindow = " + d.effluxSearch + "; % s around the group efflux time");
+    lines.push("- effluxShiftFrames = " + d.effluxShift + "; % efflux window starts this many frames after the steepest window");
+    lines.push("- effluxEarliestTime = " + num(state.params.effluxEarliest, 0) + "; % s, 0 = no limit");
+    var eA = num(state.params.effluxFrom, 0), eB = num(state.params.effluxTo, 0);
+    lines.push("- effluxRange = " + (eB > eA ? "[" + eA + " " + eB + "]" : "[]") + "; % s, fixed efflux range ([] = none)");
+    var iA = num(state.params.influxFrom, 0), iB = num(state.params.influxTo, 0);
+    lines.push("- influxRange = " + (iB > iA ? "[" + iA + " " + iB + "]" : "[]") + "; % s, expected response (influx) range ([] = none)");
+    lines.push("- askWhenUnsure = " + (state.steps.some(function(st){ return st.include && st.text.indexOf("Ask the user when the automatic choice fails") >= 0; }) ? "true" : "false") + "; % ask me to choose the window by hand when the automatic choice fails");
+    if(state.steps.some(function(st){ return st.include && st.text.indexOf("Ask the user when the automatic choice fails") >= 0; })){
+      lines.push("- saveManualChoices = " + d.saveManualChoices + "; % save every manual choice (picked window / 'No response') to a CSV file in the data folder");
+      lines.push("- reuseManualChoices = " + d.reuseManualChoices + "; % on a re-run, apply the saved choices without asking; false = ask again and overwrite the file");
+      lines.push("- manualChoicesFile = '" + d.manualChoicesFile.replace(/'/g, "''") + "'; % CSV in the data folder; delete a row to be asked about that cell again");
+    }
+    lines.push("- minFitR2 = " + d.minFitR2 + "; % below this R^2 a window counts as not found");
+    lines.push("- effluxRangeMode = '" + (state.params.effluxRangeMode === "whole" ? "wholeRange" : state.params.effluxRangeMode === "peak" ? "fromPeak" : "steepestInside") + "'; % 'fromPeak': window starts at the cell's maximum; 'steepestInside': steepest window inside the range; 'wholeRange': one fit through the range");
+    lines.push("- stimulusTime = " + d.stimulusTime + "; % s, time of stimulus / Ca2+ addition in every recording (0 = unknown)");
+    lines.push("- onsetThresholdSD = " + d.onsetK + "; % onset = smoothed trace above baseline mean + this x baseline SD");
+    lines.push("- onsetAmpFraction = " + d.onsetAmp + "; % threshold is at least this fraction of the response height (protects against a tiny baseline SD)");
+    lines.push("- fileOnsetRule = '" + d.fileOnsetRule + "'; % 'median' of the responding cells' onsets or 'first' responding cell");
+    if(state.steps.some(function(st){ return st.include && st.text.indexOf("Two-phase analysis") >= 0; })){
+      lines.push("- twoPhaseFor = '" + (["efflux","influx","both"].indexOf(state.params.twoPhaseFor) >= 0 ? state.params.twoPhaseFor : "both") + "'; % two-phase (slow then fast) analysis of the efflux, influx or both");
+      lines.push("- minPhaseFrames = " + Math.max(3, Math.round(num(state.params.minPhaseFrames, 5))) + "; % at least this many points in each phase");
+      lines.push("- effluxDelayFrac = " + num(state.params.effluxDelayFrac, 0.1) + "; % efflux delay = time from the peak until the signal falls by this fraction of the amplitude");
+    }
+    lines.push("- onsetMinFrames = " + d.onsetSustain + "; % ... for at least this many consecutive frames (" + d.onsetSustainSec + " s)");
+    lines.push("- alignMode = '" + d.alignMode + "'; % 'cellAll': every cell to the onset of the first responding cell (all groups); 'none': no shift (keeps delays); 'file': shift the cells of a file together within the group; 'cell': shift each cell by its own onset");
+    lines.push("- influxStart = '" + d.influxStart + "'; % start of the influx fit, amplitude and AUC: 'file' onset or each 'cell' onset");
+    lines.push("- includeNonResponders = " + d.includeNonResp + "; % include non-responding (not excluded) cells in the mean traces");
+    lines.push("- maxArtifactDuration = " + d.spikeMaxSec + "; % s; shorter noise events are corrected, longer ones exclude the trace");
+    lines.push("- artifactThreshold = " + d.spikeK + "; % x robust SD from the running median");
+    lines.push("- medianWindow = " + d.medWin + "; % points, running median for artifact detection");
+    lines.push("- maxPlausibleFF0 = " + d.maxFF0 + "; minPlausibleFF0 = " + d.minFF0 + "; % outside this range: <= " + d.spikeMaxSec + " s corrected, longer than " + d.oorMaxSec + " s excluded, in between kept and shown for a manual check");
+    lines.push("- outOfRangeMaxSec = " + d.oorMaxSec + "; % s");
+    function cellArr(a){ return "{" + a.map(function(g){ return "'" + g.replace(/'/g, "''") + "'"; }).join(", ") + "}"; }
+    lines.push("- groupNames = " + cellArr(groups) + "; % names used in graphs and tables");
+    if(d.layout !== "folders") lines.push("- groupFileLabels = " + cellArr(d.labels.length ? d.labels : groups) + "; % text that appears in the file names");
+    lines.push("");
+    return lines;
+  }
+  function footer(){
+    return [
+      "",
+      "CODE REQUIREMENTS",
+      "- Organize the code in clear sections (%%) and local functions, with comments explaining each step.",
+      "- Handle NaN values and files of different lengths.",
+      "- If a trace has no detectable response, do not crash: report NaN for its parameters and print a warning with the file and cell number.",
+      "- Label all axes, add titles and legends, and use consistent colors for each group.",
+      "- Show group and file names with Interpreter 'none' in titles, legends and tick labels, so that names such as SINCLX_NEW are not turned into subscripts.",
+      "- At the end, print a short summary (number of files, cells, corrected points, excluded cells and responding cells per group) to the Command Window."
+    ].concat(String(state.params.extraReq || "").split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean).map(function(l){ return "- " + l.replace(/^[-*•]\s*/, ""); }));
+  }
+  function buildPrompt(){
+    var inc = state.steps.filter(function(s){ return s.include; });
+    if(!inc.length) return "";
+    if(!groupRows(state.params).length) return "";      // no groups -> no prompt (see the warning)
+    var lines = header();
+    lines.push(inc.some(function(s){ return s.text.indexOf("ADDITIONAL ") === 0; })
+      ? "ANALYSIS STEPS (perform them in this order; the steps marked ADDITIONAL are listed at the end but belong to the parameter calculation - do them at the point stated in each of them)"
+      : "ANALYSIS STEPS (perform them in this order)");
+    inc.forEach(function(s, i){ lines.push((i + 1) + ". " + fill(s.text)); });
+    return lines.concat(footer()).join("\n");
+  }
+  /* synchronous copy, used right before opening a new tab (async clipboard can lose focus) */
+  function copySync(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand("copy"); } catch(e){}
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function renderPrompt(){
+    var p = buildPrompt();
+    $("prompt").value = p;
+    var inc = state.steps.filter(function(s){ return s.include; }).length;
+    var noGroups = !groupRows(state.params).length;
+    $("promptStats").textContent = noGroups
+      ? "אין קבוצות: הוסיפי לפחות קבוצה אחת בכרטיס \"קבוצות הניסוי\" כדי ליצור פקודה"
+      : inc + " שלבים בפקודה · " + p.length.toLocaleString() + " תווים";
+    $("promptStats").style.color = noGroups ? "#b91c1c" : "";
+    $("prompt").placeholder = noGroups
+      ? "אין קבוצות מוגדרות. הוסיפי קבוצות בכרטיס \"קבוצות הניסוי\"."
+      : "עדיין לא נוספו שלבים. לחצי על ➕ הוספה לפקודה ליד שלב ברשימה.";
+    var ut = userTemplates[state.templateId];
+    $("staleNote").classList.toggle("hidden", !(ut && !(ut.builtinVersion >= BUILTIN_VERSION)));
+  }
+
+  /* ---------- change hub ---------- */
+  function changed(rerender){
+    if(rerender) renderSteps(); else updateProgress();
+    renderPrompt();
+    persist();
+  }
+
+  /* ---------- events ---------- */
+  function bind(){
+    $("tplSelect").addEventListener("change", updateDelButton);
+    $("btnLoadTpl").addEventListener("click", function(){
+      // a built-in template brings the latest steps but keeps the current experiment
+      // parameters (groups, description, thresholds); a saved template brings its own
+      var keepParams = state ? clone(state.params) : null;
+      state = stateFromTemplate($("tplSelect").value); openIds = {};
+      var isBuiltin = !!BUILTIN[state.templateId];
+      if(isBuiltin && keepParams){
+        // keep the user's groups and settings, but take the cell-type ranges of the template
+        state.params = Object.assign(normalizeParams(keepParams), BUILTIN[state.templateId].rangeDefaults || {});
+      }
+      $("tplName").value = userTemplates[state.templateId] ? state.name : "";
+      renderParams(); changed(true);
+      toast(isBuiltin ? "השלבים עודכנו מהתבנית. הפרמטרים והקבוצות שלך נשמרו" : "התבנית נטענה");
+    });
+    $("btnSaveTpl").addEventListener("click", function(){
+      var name = $("tplName").value.trim();
+      if(!name){ toast("נא לכתוב שם לתבנית"); $("tplName").focus(); return; }
+      var id = null;
+      Object.keys(userTemplates).forEach(function(k){ if(userTemplates[k].name === name) id = k; });
+      if(!id) id = "u:" + Date.now().toString(36);
+      userTemplates[id] = {
+        name:name, params:clone(state.params), builtinVersion:BUILTIN_VERSION,
+        steps:state.steps.map(function(s){ return { title:s.title, text:s.text }; })
+      };
+      state.templateId = id; state.name = name;
+      renderTemplateSelect(); changed(false);
+      toast(storageOk ? "התבנית נשמרה" : "נשמרה זמנית. ייצאי לקובץ כדי לשמור");
+    });
+    $("btnDelTpl").addEventListener("click", function(){
+      var b = $("btnDelTpl"), id = $("tplSelect").value;
+      if(!userTemplates[id]) return;
+      if(!b.dataset.armed){
+        b.dataset.armed = "1"; b.textContent = "לחצי שוב לאישור המחיקה";
+        setTimeout(function(){ delete b.dataset.armed; b.textContent = "מחיקת התבנית שנבחרה"; }, 3000);
+        return;
+      }
+      delete b.dataset.armed; b.textContent = "מחיקת התבנית שנבחרה";
+      delete userTemplates[id];
+      renderTemplateSelect(); persist(); toast("התבנית נמחקה");
+    });
+    $("btnExport").addEventListener("click", function(){
+      download("ca-analysis-templates.json", JSON.stringify({ version:1, userTemplates:userTemplates, current:state }, null, 2), "application/json");
+    });
+    $("btnImport").addEventListener("click", function(){ $("importFile").click(); });
+    $("importFile").addEventListener("change", function(e){
+      var f = e.target.files && e.target.files[0]; if(!f) return;
+      var r = new FileReader();
+      r.onload = function(){
+        try{
+          var data = JSON.parse(r.result), n = 0;
+          var src = data.userTemplates || {};
+          Object.keys(src).forEach(function(k){
+            var t = src[k];
+            if(t && t.name && Array.isArray(t.steps)){ userTemplates[k.indexOf("u:") === 0 ? k : "u:" + k] = t; n++; }
+          });
+          renderTemplateSelect(); persist(); toast("יובאו " + n + " תבניות");
+        } catch(err){ toast("הקובץ לא תקין"); }
+        e.target.value = "";
+      };
+      r.readAsText(f);
+    });
+
+    $("btnAddStep").addEventListener("click", function(){
+      var t = $("newStepTitle").value.trim() || "שלב חדש";
+      var s = { id:uid(), title:t, text:"Describe this step in English.", include:true, done:false };
+      state.steps.push(s); openIds[s.id] = true; $("newStepTitle").value = "";
+      changed(true);
+    });
+    $("newStepTitle").addEventListener("keydown", function(e){ if(e.key === "Enter") $("btnAddStep").click(); });
+    $("btnResetDone").addEventListener("click", function(){
+      state.steps.forEach(function(s){ s.done = false; }); changed(true);
+    });
+    $("btnExpandAll").addEventListener("click", function(){
+      var allOpen = state.steps.every(function(s){ return openIds[s.id]; });
+      state.steps.forEach(function(s){ openIds[s.id] = !allOpen; });
+      $("btnExpandAll").textContent = allOpen ? "פתיחת כל הפרטים" : "סגירת כל הפרטים";
+      renderSteps();
+    });
+
+    PARAM_IDS.forEach(function(k){
+      $("p_" + k).addEventListener((k === "timeUnit" || k === "layout" || k === "fileType" || k === "alignMode" || k === "influxStart" || k === "includeNonResp" || k === "effluxRangeMode" || k === "fileOnsetRule" || k === "influxMode" || k === "twoPhaseFor" || k === "saveManualChoices" || k === "reuseManualChoices") ? "change" : "input", function(){
+        state.params[k] = this.value;
+        paramsChanged();
+      });
+    });
+    $("btnAddGroup").addEventListener("click", function(){
+      state.params.groupList.push({ name:"", label:"" });
+      renderGroups(); paramsChanged();
+      var rows = $("groupRows").querySelectorAll("input"); if(rows.length) rows[rows.length - 2].focus();
+    });
+
+    $("btnCopyPrompt").addEventListener("click", function(){
+      if(!$("prompt").value){ toast("הפקודה ריקה. הוסיפי שלבים קודם"); return; }
+      copyText($("prompt").value);
+    });
+    $("btnCopyOpenClaude").addEventListener("click", function(){
+      // the link itself opens Claude in a new tab; copy first, synchronously
+      if($("prompt").value){
+        toast(copySync($("prompt").value) ? "הפקודה הועתקה. הדביקי אותה ב־Claude (Ctrl+V)" : "פותח את Claude. העתיקי את הפקודה ידנית");
+      } else { toast("פותח את Claude. הפקודה עדיין ריקה"); }
+    });
+    $("btnAddAll").addEventListener("click", function(){
+      state.steps.forEach(function(s){ s.include = true; }); changed(true); toast("כל השלבים נוספו לפקודה");
+    });
+    $("btnClearPrompt").addEventListener("click", function(){
+      state.steps.forEach(function(s){ s.include = false; }); changed(true); toast("הפקודה נוקתה");
+    });
+    $("btnDownloadPrompt").addEventListener("click", function(){ download("matlab-prompt.txt", $("prompt").value); });
+  }
+
+  /* ---------- init ---------- */
+  function init(){
+    var saved = storeGet();
+    if(saved){
+      userTemplates = saved.userTemplates || {};
+      if(saved.current && Array.isArray(saved.current.steps)){
+        state = saved.current;
+        state.params = normalizeParams(state.params);
+        // a working list taken from an older built-in template is refreshed to the corrected version
+        if(String(state.templateId).indexOf("b:") === 0 && state.version !== BUILTIN_VERSION){
+          var keepParams = state.params, oldVersion = state.version;
+          state = stateFromTemplate(state.templateId);
+          state.params = normalizeParams(keepParams);
+          if(!(oldVersion >= 9)){
+            if(state.params.alignMode === "file") state.params.alignMode = "none";
+            if(state.params.influxStart === "file") state.params.influxStart = "cell";
+          }
+          if(!(oldVersion >= 16)){
+            if(state.templateId === "b:intact" && Number(state.params.effluxFrom) === 150) state.params.effluxFrom = 70;
+          }
+          if(!(oldVersion >= 25)) state.params.alignMode = "cellAll";
+          if(!(oldVersion >= 34) && Number(state.params.onsetAmp) === 0.15) state.params.onsetAmp = DEFAULT_PARAMS.onsetAmp;
+          if(!(oldVersion >= 32) && state.templateId === "b:intact") state.params.effluxRangeMode = "peak";
+          if(!(oldVersion >= 24)){
+            if(Number(state.params.fitFrames) === 5) state.params.fitFrames = DEFAULT_PARAMS.fitFrames;
+            if(Number(state.params.effluxFrames) === 16) state.params.effluxFrames = DEFAULT_PARAMS.effluxFrames;
+          }
+          if(!(oldVersion >= 22) && [0.02, 0.08, 0.2].indexOf(Number(state.params.minResp)) >= 0) state.params.minResp = DEFAULT_PARAMS.minResp;
+          if(!(oldVersion >= 15) && Number(state.params.minResp) === 0.08) state.params.minResp = DEFAULT_PARAMS.minResp;
+          if(!(oldVersion >= 6)){ state.params.maxFF0 = DEFAULT_PARAMS.maxFF0; state.params.minFF0 = DEFAULT_PARAMS.minFF0; }
+          if(!(oldVersion >= 13) && BUILTIN[state.templateId] && BUILTIN[state.templateId].rangeDefaults){
+            Object.assign(state.params, BUILTIN[state.templateId].rangeDefaults);   // cell-type ranges
+          }
+        }
+      }
+    }
+    if(!state) state = stateFromTemplate("b:intact");
+    if(!storageOk) showStorageNote();
+    renderTemplateSelect();
+    renderParams();
+    bind();
+    changed(true);
+  }
+  init();
+})();
+</script>
+</body>
+</html>
